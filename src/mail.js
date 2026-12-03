@@ -1,20 +1,6 @@
-import readline from "node:readline/promises";
-import { stdin, stdout } from "node:process";
+import { ImapFlow } from "imapflow";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-
-const jsonFetch = async (url, opts = {}) => {
-  const r = await fetch(url, opts);
-  const raw = await r.text();
-  if (!r.ok) throw new Error(`HTTP ${r.status} — ${raw.slice(0, 120) || "body rỗng"}`);
-  if (!raw) throw new Error("response rỗng");
-  try {
-    return JSON.parse(raw);
-  } catch {
-    throw new Error(`JSON không hợp lệ: ${raw.slice(0, 120)}`);
-  }
-};
 
 const stripHtml = (html) =>
   (html || "")
@@ -42,103 +28,32 @@ export function extractLink(text) {
   );
 }
 
-/* ------------------------------ mail.tm ------------------------------ */
-
-async function createMailTm() {
-  const dom = await jsonFetch("https://api.mail.tm/domains");
-  const domain = dom?.["hydra:member"]?.[0]?.domain;
-  if (!domain) throw new Error("mail.tm không trả về domain");
-
-  const user = "zk" + Math.random().toString(36).slice(2, 10);
-  const address = `${user}@${domain}`;
-  const password = "Zk" + Math.random().toString(36).slice(2, 12) + "!9a";
-
-  await jsonFetch("https://api.mail.tm/accounts", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ address, password }),
-  });
-
-  const tok = await jsonFetch("https://api.mail.tm/token", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ address, password }),
-  });
-  const token = tok.token;
-
-  const auth = { authorization: `Bearer ${token}` };
-
-  return {
-    address,
-    provider: "mailtm",
-    note: "hộp thư tạm — Rithmic có thể chặn domain dạng này",
-    async messages() {
-      const list = await jsonFetch("https://api.mail.tm/messages", { headers: auth });
-      return (list?.["hydra:member"] || []).map((m) => ({
-        id: m.id,
-        subject: m.subject || "",
-        from: m.from?.address || "",
-        intro: m.intro || "",
-        ts: Date.parse(m.createdAt) || 0,
-      }));
-    },
-    async body(id) {
-      const m = await jsonFetch(`https://api.mail.tm/messages/${id}`, { headers: auth });
-      const html = Array.isArray(m.html) ? m.html.join("\n") : m.html || "";
-      return { subject: m.subject || "", text: `${m.text || ""}\n${stripHtml(html)}`.trim(), html };
-    },
-  };
-}
-
-/* --------------------------- guerrillamail --------------------------- */
-
-async function createGuerrilla() {
-  const r = await jsonFetch("https://api.guerrillamail.com/ajax.php?f=get_email_address&lang=en");
-  const { email_addr, sid_token } = r || {};
-  if (!email_addr) throw new Error("guerrillamail không tạo được hộp thư");
-
-  const api = (qs) => `https://api.guerrillamail.com/ajax.php?${qs}&sid_token=${encodeURIComponent(sid_token)}`;
-
-  return {
-    address: email_addr,
-    provider: "guerrilla",
-    note: "hộp thư tạm — Rithmic có thể chặn domain dạng này",
-    async messages() {
-      const list = await jsonFetch(api("f=check_email&seq=0"));
-      return (list?.list || []).map((m) => ({
-        id: m.mail_id,
-        subject: m.mail_subject || "",
-        from: m.mail_from || "",
-        intro: m.mail_excerpt || "",
-        ts: (Number(m.mail_timestamp) || 0) * 1000,
-      }));
-    },
-    async body(id) {
-      const m = await jsonFetch(api(`f=fetch_email&email_id=${encodeURIComponent(id)}`));
-      const html = m.mail_body || "";
-      return { subject: m.mail_subject || "", text: stripHtml(html), html };
-    },
-  };
-}
-
 /* -------------------------------- IMAP ------------------------------- */
 
-async function createImap(cfg) {
-  let ImapFlow;
-  try {
-    ({ ImapFlow } = await import("imapflow"));
-  } catch {
-    throw new Error("Provider imap cần gói imapflow. Chạy: npm i imapflow");
+export async function createMailbox(cfg = {}, log = console.log) {
+  if (cfg?.provider && String(cfg.provider).toLowerCase() !== "imap") {
+    throw new Error("Chỉ hỗ trợ IMAP. Kiểm tra cấu hình mail.imap.");
   }
-  const client = new ImapFlow({ ...cfg, logger: false });
-  await client.connect();
-  await client.mailboxOpen("INBOX");
 
-  const address = cfg.address || cfg.user;
+  const { address: imapAddress, user, pass, auth, ...options } = cfg?.imap || {};
+  const credentials = auth || { user, pass };
+  const address = cfg?.address || imapAddress || credentials.user;
+  if (!options.host || !credentials.user || !(credentials.pass || credentials.accessToken)) {
+    throw new Error("Chưa cấu hình máy chủ, tài khoản hoặc mật khẩu IMAP trong mail.imap.");
+  }
+
+  const client = new ImapFlow({ ...options, auth: credentials, logger: false });
+  client.on("error", (error) => log(`  lỗi kết nối IMAP: ${error.message}`));
+  try {
+    await client.connect();
+    await client.mailboxOpen("INBOX");
+  } catch (error) {
+    client.close();
+    throw error;
+  }
 
   return {
     address,
-    provider: "imap",
     async messages() {
       const out = [];
       for await (const m of client.fetch({ seen: false }, { uid: true, envelope: true, internalDate: true })) {
@@ -153,7 +68,7 @@ async function createImap(cfg) {
       return out.sort((a, b) => b.ts - a.ts);
     },
     async body(id) {
-      const m = await client.fetchOne(id, { source: true, envelope: true }, {}).catch(() => null);
+      const m = await client.fetchOne(id, { source: true, envelope: true }, { uid: true }).catch(() => null);
       if (!m) return { subject: "", text: "", html: "" };
       const raw = m.source ? m.source.toString("utf8") : "";
       const html = raw;
@@ -165,54 +80,10 @@ async function createImap(cfg) {
   };
 }
 
-/* ------------------------------- manual ------------------------------ */
-
-async function createManual(cfg) {
-  return {
-    address: cfg.address,
-    provider: "manual",
-    note: "nhập tay: script sẽ dừng lại chờ bạn dán nội dung/link từ email",
-    async messages() {
-      return [];
-    },
-    async body() {
-      return { subject: "", text: "", html: "" };
-    },
-  };
-}
-
-/* -------------------------------- API -------------------------------- */
-
-export async function createMailbox(cfg = {}, log = console.log) {
-  const provider = (cfg.provider || "auto").toLowerCase();
-
-  if (provider === "imap") return createImap(cfg.imap || {});
-  if (provider === "manual") return createManual(cfg);
-  if (provider === "guerrilla" || provider === "guerrillamail") return createGuerrilla();
-  if (provider === "mailtm") return createMailTm();
-
-  // auto: thử mail.tm trước (API sạch nhất), hỏng/429 thì sang guerrillamail
-  try {
-    return await createMailTm();
-  } catch (e) {
-    log(`  (hộp thư mail.tm không dùng được: ${e.message} — chuyển sang guerrillamail)`);
-    return createGuerrilla();
-  }
-}
-
 /**
  * Chờ mail mới kể từ `since`. Trả về { subject, text, html } hoặc null.
  */
 export async function waitForMail(mailbox, { since = Date.now(), timeoutMs = 300000, log = console.log } = {}) {
-  if (mailbox.provider === "manual") {
-    const rl = readline.createInterface({ input: stdin, output: stdout });
-    log("→ Mở hộp thư của bạn, dán link xác nhận (hoặc toàn bộ nội dung mail) rồi Enter:");
-    const answer = (await rl.question("> ")).trim();
-    rl.close();
-    if (!answer) return null;
-    return { subject: "", text: answer, html: answer, link: extractLink(answer) };
-  }
-
   const t0 = Date.now();
   const seen = new Set();
   let tick = 0;

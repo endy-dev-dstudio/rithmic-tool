@@ -10,7 +10,7 @@ mở form → điền hồ sơ → giải captcha → đăng ký → xác nhận
 - **Windows 10/11 64-bit**
 - **Google Chrome** (bản mới). Tool dùng Chrome có sẵn trên máy, không cài thêm trình duyệt riêng.
   Nếu Chrome nằm ở đường dẫn lạ, tạo biến môi trường `CHROME_PATH` trỏ tới `chrome.exe`.
-- Mạng vào được `signup.rithmic.com`
+- Mạng kết nối được `signup.rithmic.com` và máy chủ IMAP trong cấu hình.
 
 Không cần cài Node.js — runtime đã nhúng trong `rithmic-tool.exe`.
 
@@ -35,7 +35,7 @@ Không cần cài Node.js — runtime đã nhúng trong `rithmic-tool.exe`.
 "country": "VN"
 ```
 
-3. Phần `mail`: xem mục 5 bên dưới (nên dùng Gmail cho chắc).
+3. Cấu hình hộp thư IMAP theo mục 5.
 
 > ⚠️ `config.json` phải nằm **cùng thư mục** với `rithmic-tool.exe`.
 
@@ -95,47 +95,37 @@ Kết quả ghi ra **`accounts.csv`** (mở bằng Excel) và `accounts.json` tr
 
 ```csv
 "email","password","status","createdAt"
-"abc123@euploading.com","xbafF5$pdetZ","confirmed","2026-12-03 05:00:42"
+"tenban@gmail.com","mat-khau-mau","confirmed","2026-12-03 05:00:42"
 ```
 
 | status | Nghĩa |
 |---|---|
 | `confirmed` | đã kích hoạt xong, dùng được |
 | `submitted` | Rithmic nhận rồi, có mail nhưng link xác nhận không rõ |
-| `no-mail` | form OK nhưng không nhận được mail (thường do mail tạm bị chặn) |
+| `no-mail` | hết thời gian chờ thư xác nhận trong `INBOX` |
 | `email-used` | email đã đăng ký trước đó |
 | `failed` | hết số lần thử (captcha sai liên tục / form đổi cấu trúc) |
 
 ---
 
-## 5. Nên dùng Gmail (mail tạm hay bị chặn)
+## 5. Cấu hình hộp thư IMAP
 
 1. Bật 2FA → tạo **App Password** 16 ký tự: `myaccount.google.com/apppasswords`
 2. Sửa `config.json`:
 
 ```jsonc
 "mail": {
-  "provider": "imap",
-  "address": "tenban+rithmic1@gmail.com",
   "imap": {
     "host": "imap.gmail.com",
     "port": 993,
     "secure": true,
     "user": "tenban@gmail.com",
-    "pass": "app-password-16-ky-tu",
-    "address": "tenban+rithmic1@gmail.com"
+    "pass": "app-password-16-ky-tu"
   }
 }
 ```
 
-Dùng alias `+rithmic1`, `+rithmic2`… để tạo nhiều tài khoản về cùng hộp thư.
-
-| provider | Cách hoạt động |
-|---|---|
-| `auto` | thử `mail.tm` rồi `guerrillamail` (nhanh, hay bị chặn) |
-| `imap` | hộp thư thật của bạn — **khuyến nghị** |
-| `manual` | tool dừng lại, bạn tự dán link trong mail |
-| `mailtm` / `guerrilla` | cố định một dịch vụ |
+Tool tự chờ thư xác nhận trong `INBOX`. Địa chỉ đăng ký mặc định lấy từ `mail.imap.user`. Nếu dùng một địa chỉ khác nhận thư về cùng hộp thư, điền địa chỉ đó vào `mail.address`.
 
 ---
 
@@ -147,7 +137,7 @@ Dùng alias `+rithmic1`, `+rithmic2`… để tạo nhiều tài khoản về c�
 | `Không tìm thấy Chrome/Edge` | Cài Chrome hoặc `set CHROME_PATH=C:\...\chrome.exe` |
 | `không đọc được config.json` | File `config.json` phải nằm cùng thư mục với exe (đổi tên từ `config.example.json` nếu thiếu) |
 | Toàn `failed` | Chạy `--dry-run --headed` xem form có bị đổi; captcha đọc sai nhiều thì giảm `--count` và thêm `browser.proxy` |
-| `no-mail` | Đổi sang Gmail + IMAP (mục 5), kiểm tra Spam |
+| `no-mail` | Kiểm tra hộp thư IMAP đã cấu hình và thư mục Spam |
 | `email-used` | Đổi alias (`+rithmic2`, `+rithmic3`…) |
 | Bị chặn / 429 | Thêm `browser.proxy` (proxy dân cư) rồi chạy lại |
 | `LỖI: không kết nối được server` / `license thất bại` | Báo người bán: server có thể đang tắt, hoặc key hết hạn / đã gắn máy khác |
@@ -160,7 +150,6 @@ Dùng alias `+rithmic1`, `+rithmic2`… để tạo nhiều tài khoản về c�
   Chạy `--count 1` rồi giãn cách là an toàn nhất.
 - Trial là tài khoản **demo (Paper Trading)**, không phải tiền thật.
 - Đừng dùng mật khẩu trùng với tài khoản quan trọng khác — tool sinh mật khẩu riêng và lưu trong `accounts.csv`.
-- Tool chỉ gửi dữ liệu tới `signup.rithmic.com` và server captcha của người bán.
 
 ---
 

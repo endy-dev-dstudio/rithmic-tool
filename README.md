@@ -15,16 +15,15 @@ Tool tự động tạo tài khoản **Rithmic Paper Trading (trial 14 ngày)** 
 
 ## 1. Yêu cầu
 
-- **Node.js 18+** (khuyến nghị 20/22)
+- **Node.js 20.9+** (khuyến nghị 22)
 - **Google Chrome** hoặc Chromium/Edge trên máy (tool dùng `puppeteer-core`, không tải browser riêng).
   Nếu Chrome ở đường dẫn lạ, đặt biến môi trường `CHROME_PATH`.
-- Mạng ra được `signup.rithmic.com`.
+- Mạng kết nối được `signup.rithmic.com` và máy chủ IMAP trong cấu hình.
 
 ## 2. Cài đặt
 
 ```bash
 npm install
-cp config.example.json config.json
 ```
 
 ## 3. Cấu hình `config.json`
@@ -47,45 +46,23 @@ cp config.example.json config.json
     "proxy": "",               // "http://user:pass@ip:port" nếu cần đổi IP
     "userDataDir": ""
   },
-  "mail": { "provider": "auto" },
+  "mail": {
+    "imap": {
+      "host": "imap.gmail.com",
+      "port": 993,
+      "secure": true,
+      "user": "tenban@gmail.com",
+      "pass": "app-password-16-ky-tu"
+    }
+  },
   "maxSubmitAttempts": 6,
   "mailTimeoutMs": 300000
 }
 ```
 
-### Chọn nguồn email (`mail.provider`)
+### Hộp thư IMAP
 
-| provider | Cách hoạt động | Khi nào dùng |
-|---|---|---|
-| `auto` *(mặc định)* | Thử `mail.tm` trước, lỗi/429 thì chuyển `guerrillamail` | Chạy thử nhanh, không cần cấu hình |
-| `imap` | Dùng hộp thư thật của bạn (Gmail, Outlook…) qua IMAP | **Khuyến nghị** – mail về hộp thư bạn kiểm soát, Rithmic không chặn |
-| `manual` | Script dừng lại, bạn dán link trong mail vào terminal | Khi không muốn lưu mật khẩu email |
-| `mailtm` / `guerrilla` | Chỉ dùng đúng dịch vụ đó | Khi muốn cố định |
-
-**Dùng Gmail (khuyến nghị):**
-
-1. Bật 2FA → tạo **App Password** (16 ký tự) tại `myaccount.google.com/apppasswords`
-2. Cấu hình:
-
-```jsonc
-"mail": {
-  "provider": "imap",
-  "address": "tenban+rithmic1@gmail.com",   // dùng alias +rithmic1 để tạo nhiều tài khoản
-  "imap": {
-    "host": "imap.gmail.com",
-    "port": 993,
-    "secure": true,
-    "user": "tenban@gmail.com",
-    "pass": "app-password-16-ky-tu",
-    "address": "tenban+rithmic1@gmail.com"
-  }
-}
-```
-
-Cần cài thêm gói IMAP: `npm i imapflow`
-
-> Vì sao nên dùng Gmail: nhiều dịch vụ chặn domain email tạm (`mail.tm`, `guerrillamail`…).
-> Nếu bị chặn, form vẫn gửi thành công nhưng tool sẽ báo `no-mail`.
+Tool tự kiểm tra `INBOX` để lấy thư xác nhận. Với Gmail, bật xác minh hai bước và tạo App Password tại `myaccount.google.com/apppasswords`, rồi điền vào `mail.imap.pass`. Tool dùng `mail.imap.user` làm địa chỉ đăng ký mặc định. Đặt `mail.address` nếu muốn dùng một địa chỉ khác nhận thư về cùng hộp thư.
 
 ## 4. Chạy
 
@@ -114,14 +91,14 @@ Kết quả ghi vào `accounts.csv` (mở bằng Excel) và `accounts.json`:
 
 ```csv
 "email","password","status","createdAt","mailSubject","confirmLink"
-"abc123@euploading.com","xbafF5$pdetZ","confirmed","2026-12-03 05:00:42","Activation Email for your Rithmic User Id...","https://signup.rithmic.com/activate.html#..."
+"tenban@gmail.com","mat-khau-mau","confirmed","2026-12-03 05:00:42","Activation Email for your Rithmic User Id...","https://signup.rithmic.com/activate.html#..."
 ```
 
 `status`:
 
 - `confirmed` – đã kích hoạt xong, dùng được
 - `submitted` – Rithmic đã nhận, có mail nhưng link không xác nhận rõ ràng
-- `no-mail` – form OK nhưng không nhận được mail (thường do domain mail tạm bị chặn)
+- `no-mail` – hết thời gian chờ thư xác nhận trong `INBOX`
 - `email-used` – email đã đăng ký trước đó
 - `failed` – hết số lần thử (captcha sai liên tục hoặc form đổi cấu trúc)
 - `token-captcha-required` – trang đổi sang reCAPTCHA/hCaptcha/Turnstile
@@ -157,7 +134,7 @@ Muốn xem từng phiếu OCR: đặt `CAPTCHA_DEBUG=1`.
 |---|---|
 | `Không tìm thấy Chrome/Edge` | Cài Chrome, hoặc `set CHROME_PATH=...` (Windows) / `export CHROME_PATH=...` |
 | Toàn báo `failed` | Chạy `--dry-run --headed` xem form có bị đổi không; mở `debug/*.png` |
-| `no-mail` | Đổi sang Gmail + IMAP (mục 3); kiểm tra thư mục Spam |
+| `no-mail` | Kiểm tra hộp thư IMAP đã cấu hình và thư mục Spam |
 | `email-used` | Dùng alias khác (`tenban+rithmic2@gmail.com`) |
 | Bị chặn/429 | Thêm `browser.proxy` (proxy dân cư) rồi chạy lại; giảm `--count` |
 | Captcha đọc sai nhiều | Rithmic đổi kiểu captcha → chỉnh `CONF` trong `src/captcha.js` (length/pattern) rồi test bằng `tools/test-captcha.js` |
@@ -167,7 +144,6 @@ Muốn xem từng phiếu OCR: đặt `CAPTCHA_DEBUG=1`.
 - Mỗi email chỉ được 1 trial 14 ngày; Rithmic có thể chặn theo IP/thiết bị nếu tạo quá nhiều.
 - Trial là **Paper Trading** (tài khoản demo), không phải tài khoản tiền thật.
 - Đừng dùng mật khẩu trùng với email/tài khoản quan trọng khác — tool sinh mật khẩu riêng và lưu trong `accounts.csv`.
-- Tool không gửi dữ liệu của bạn đi đâu ngoài chính trang đăng ký Rithmic.
 
 ## 8. Cấu trúc
 
@@ -177,7 +153,7 @@ src/captcha.js        đọc captcha (sharp + tesseract.js + voting) — "não"
 src/captcha-remote.js gửi ảnh lên server của bạn để giải (khi bật remote)
 src/license.js        machine ID + token 12h (chỉ dùng khi bật remote)
 src/browser.js        tìm Chrome, khởi động, chế độ headless / hidden / headed
-src/mail.js           mail.tm / guerrillamail / IMAP / nhập tay
+src/mail.js           đọc thư xác nhận qua IMAP
 server/captcha-service.js  API /health /license /solve (node:http, không Express)
 server/make-key.js    tạo / khoá / gia hạn / reset máy cho license key
 scripts/build-exe.mjs build + obfuscate + pkg → dist/rithmic-tool.exe

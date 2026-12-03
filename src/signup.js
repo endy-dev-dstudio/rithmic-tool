@@ -310,38 +310,34 @@ async function advanceAgreement(page, log) {
 
 async function runOne(cfg, log, opts) {
   const mailbox = await createMailbox(cfg.mail, log);
-  const email =
-    cfg.mail?.provider === "imap" || cfg.mail?.provider === "manual"
-      ? cfg.mail.address
-      : mailbox.address;
-
-  if (!email) throw new Error("chưa có địa chỉ email (kiểm tra config.mail.address)");
-
-  const creds = {
-    firstName: cfg.profile.firstName || "David",
-    lastName: cfg.profile.lastName || "Nguyen",
-    email,
-    password: cfg.profile.password || randomPassword(),
-    phone: cfg.profile.phone || randomPhone(),
-    street: cfg.profile.street || "123 Main Street",
-    city: cfg.profile.city || "Ho Chi Minh",
-    zip: cfg.profile.zip || "700000",
-  };
-
-  log(`→ email: ${email}  |  pass: ${creds.password}`);
-  if (mailbox.note) log(`  (${mailbox.note})`);
-
-  const { browser, page } = await launch({
-    ...cfg.browser,
-    // --headed thắng --hidden: người dùng muốn xem thì phải thấy
-    hidden: !opts.headed && (opts.hidden || cfg.browser?.hidden),
-    headless: opts.headed ? false : cfg.browser?.headless,
-  });
-  // cấu hình dùng chung cho mọi lần giải captcha
-  const capOpts = { length: 5, pattern: /^[a-z0-9]{5}$/, remote: cfg.remote, ocr: cfg.ocr };
-  const startedAt = Date.now();
+  const email = mailbox.address;
+  let browser;
+  let page;
 
   try {
+    const creds = {
+      firstName: cfg.profile.firstName || "David",
+      lastName: cfg.profile.lastName || "Nguyen",
+      email,
+      password: cfg.profile.password || randomPassword(),
+      phone: cfg.profile.phone || randomPhone(),
+      street: cfg.profile.street || "123 Main Street",
+      city: cfg.profile.city || "Ho Chi Minh",
+      zip: cfg.profile.zip || "700000",
+    };
+
+    log(`→ email: ${email}  |  pass: ${creds.password}`);
+
+    ({ browser, page } = await launch({
+      ...cfg.browser,
+      // --headed thắng --hidden: người dùng muốn xem thì phải thấy
+      hidden: !opts.headed && (opts.hidden || cfg.browser?.hidden),
+      headless: opts.headed ? false : cfg.browser?.headless,
+    }));
+    // cấu hình dùng chung cho mọi lần giải captcha
+    const capOpts = { length: 5, pattern: /^[a-z0-9]{5}$/, remote: cfg.remote, ocr: cfg.ocr };
+    const startedAt = Date.now();
+
     page.on("request", (r) => {
       if (r.method() !== "GET") log(`  → ${r.method()} ${r.url().slice(0, 120)}`);
     });
@@ -460,9 +456,9 @@ async function runOne(cfg, log, opts) {
     await page.screenshot({ path: `debug/fail-${Date.now()}.png`, fullPage: true });
     return { email, password: creds.password, status: "failed" };
   } finally {
-    await page.close().catch(() => {});
-    await browser.close().catch(() => {});
-    if (mailbox.close) await mailbox.close().catch(() => {});
+    await page?.close().catch(() => {});
+    await browser?.close().catch(() => {});
+    await mailbox.close().catch(() => {});
   }
 }
 
