@@ -1,0 +1,40 @@
+{
+  "profile": {
+    "firstName": "David",
+    "lastName": "Nguyen",
+    "password": "",
+    "phone": "",
+    "street": "123 Le Loi",
+    "city": "Ho Chi Minh",
+    "state": "",
+    "zip": "700000"
+  },
+  "country": "VN",
+  "browser": {
+    "headless": true,
+    "hidden": false,
+    "proxy": "",
+    "userDataDir": ""
+  },
+  "remote": {
+    "enabled": false,
+    "only": false,
+    "base": "https://captcha.tenmien-cua-ban.com",
+    "key": "ZK-XXXX-XXXX-XXXX",
+    "timeoutMs": 25000
+  },
+  "mail": {
+    "provider": "imap",
+    "address": "",
+    "imap": {
+      "host": "imap.gmail.com",
+      "port": 993,
+      "secure": true,
+      "user": "yourmail@gmail.com",
+      "pass": "app-password-16-ky-tu",
+      "address": "yourmail+rit1@gmail.com"
+    }
+  },
+  "maxSubmitAttempts": 6,
+  "mailTimeoutMs": 300000
+}

@@ -1,0 +1,14 @@
+{
+  "name": "rithmic-trial-signup",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "server": "node server/captcha-service.js",
+    "make-key": "node server/make-key.js"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6",
+    "tesseract.js": "^7.0.0"
+  }
+}
