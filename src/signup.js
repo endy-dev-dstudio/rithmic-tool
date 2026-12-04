@@ -285,12 +285,17 @@ async function advanceAgreement(page, log) {
 /* ------------------------------ 1 account ---------------------------- */
 
 async function runOne(cfg, log, opts) {
+  const { signal } = opts;
+  signal?.throwIfAborted();
   const mailbox = await createMailbox(cfg.mail, log);
   const email = mailbox.address;
   let browser;
   let page;
+  const closeBrowser = () => { void browser?.close().catch(() => {}); };
+  signal?.addEventListener("abort", closeBrowser, { once: true });
 
   try {
+    signal?.throwIfAborted();
     const creds = {
       firstName: cfg.profile.firstName || "David",
       lastName: cfg.profile.lastName || "Nguyen",
@@ -305,6 +310,7 @@ async function runOne(cfg, log, opts) {
     log(`→ Email đăng ký: ${email}`);
 
     ({ browser, page } = await launch({ ...cfg.browser, hidden: false, headless: false }));
+    signal?.throwIfAborted();
     const startedAt = Date.now();
 
     await page.goto(SIGNUP_URL, { waitUntil: "networkidle2", timeout: 90000 });
@@ -324,6 +330,7 @@ async function runOne(cfg, log, opts) {
     log("→ Hoàn thành xác minh trên trang Rithmic và tự bấm đăng ký trong cửa sổ trình duyệt.");
     const deadline = Date.now() + 300_000;
     while (Date.now() < deadline && !page.isClosed()) {
+      signal?.throwIfAborted();
       await sleep(1000);
       const text = await bodyText(page).catch(() => "");
       if (!text || text === originalText) continue;
@@ -335,7 +342,9 @@ async function runOne(cfg, log, opts) {
           since: startedAt,
           timeoutMs: cfg.mailTimeoutMs || 300000,
           log,
+          signal,
         });
+        signal?.throwIfAborted();
 
         if (!msg) {
           log("  ✗ không thấy mail xác nhận trong thời gian chờ");
@@ -371,6 +380,7 @@ async function runOne(cfg, log, opts) {
     log("  ✗ Hết thời gian xác minh hoặc cửa sổ đăng ký đã đóng.");
     return { email, password: creds.password, status: "verification-timeout" };
   } finally {
+    signal?.removeEventListener("abort", closeBrowser);
     await page?.close().catch(() => {});
     await browser?.close().catch(() => {});
     await mailbox.close().catch(() => {});
@@ -379,12 +389,14 @@ async function runOne(cfg, log, opts) {
 
 /* ------------------------------- lưu file ---------------------------- */
 
-async function save(results, dir = ".") {
+export async function save(results, dir = ".") {
   const jsonPath = path.join(dir, "accounts.json");
   let all = [];
   try {
     all = JSON.parse(await fs.readFile(jsonPath, "utf8"));
-  } catch {}
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
   all.push(...results);
   await fs.writeFile(jsonPath, JSON.stringify(all, null, 2));
 
@@ -403,7 +415,7 @@ async function save(results, dir = ".") {
         .join(",")
     )
     .join("\n");
-  await fs.writeFile(csvPath, exists ? "\n" + rows : head + rows);
+  await fs.appendFile(csvPath, exists ? "\n" + rows : head + rows);
 }
 
 export async function runRegistration(cfg, opts, log) {
@@ -413,7 +425,7 @@ export async function runRegistration(cfg, opts, log) {
   let heartbeat;
   try {
     for (let i = 1; i <= opts.count; i++) {
-      await checkLicense(cfg.license);
+      await checkLicense(cfg.license, opts.signal);
       heartbeat ??= setInterval(async () => {
         if (checking) return;
         checking = true;
@@ -429,9 +441,10 @@ export async function runRegistration(cfg, opts, log) {
       log(`════ tài khoản ${i}/${opts.count} ════`);
       try {
         const result = await runOne(cfg, log, opts);
-        results.push({ ...result, createdAt: stamp() });
+        results.push({ ...result, ...(opts.accountType ? { type: opts.accountType } : {}), createdAt: stamp() });
         log(`  kết quả: ${result.status} | ${result.email}`);
       } catch (error) {
+        opts.signal?.throwIfAborted();
         log(`  ✗ lỗi: ${error.message}`);
         results.push({ email: "", password: "", status: "error: " + error.message, createdAt: stamp() });
       }

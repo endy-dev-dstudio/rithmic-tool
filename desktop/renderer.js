@@ -1,135 +1,236 @@
+const root = document.querySelector("#rithmic-clean");
 const api = window.desktop;
-const form = document.querySelector("#configuration");
-const start = document.querySelector("#start");
-const status = document.querySelector("#status");
-const progress = document.querySelector("#progress");
-const nav = [...document.querySelectorAll("nav button")];
-const notice = document.querySelector("#notice");
-let configured = false;
-let noticeTimer;
-
-function notify(message) {
-  notice.textContent = String(message).replace(/^Error invoking remote method .*?: Error: /, "");
-  notice.hidden = false;
-  clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { notice.hidden = true; }, 5500);
-}
-
-function displaySettings(fields) {
-  for (const input of form.querySelectorAll("input")) {
-    if (input.type !== "password") {
-      input.value = fields[input.name] ?? "";
-      continue;
-    }
-    input.value = "";
-    input.required = !fields[input.name + "Set"];
-    input.placeholder = input.required ? "" : "Đã lưu · để trống nếu giữ nguyên";
-  }
-  configured = Boolean(fields.licenseBase && fields.imapUser && fields.licenseKeySet && fields.imapPasswordSet);
-  start.disabled = !configured;
-}
-
-const outcomes = {
-  confirmed: "Đã xác nhận",
-  submitted: "Đã gửi",
-  "no-mail": "Chưa nhận thư",
-  "email-used": "Email đã dùng",
-  "verification-timeout": "Xác minh chưa hoàn tất",
-  "dry-run": "Chạy thử",
+const at = (name) => root.querySelector('[data-role="' + name + '"]');
+const types = {
+  rithmic: "Rithmic (14 ngày)",
+  finamark: "Finamark",
+  amp: "AMPGlobal",
+  unknown: "Chưa phân loại",
 };
+const typeOf = (record) => Object.hasOwn(types, record.type) ? record.type : "unknown";
+const describeError = (error) => error.message.replace(/^Error invoking remote method .*?: Error: /, "");
 
-async function history() {
-  const accounts = await api.accounts();
-  const table = document.querySelector("#accounts");
-  table.replaceChildren();
-  for (const { email, status: state, createdAt, canCopy, offset } of accounts) {
-    const row = table.insertRow();
-    for (const value of [email || "—", outcomes[state] ?? "Có lỗi", createdAt || "—"]) {
-      row.insertCell().textContent = value;
+const nav = [...root.querySelectorAll("[data-screen]")];
+const quantity = at("quantity");
+const type = at("type");
+const start = at("start");
+const stop = at("stop");
+const manual = at("manual-form");
+const configForm = at("license-form");
+const licenseFeedback = at("license-feedback");
+let running = false;
+let accounts = [];
+let lastResult;
+
+function feedback(element, message, tone = "") {
+  element.textContent = message;
+  element.dataset.tone = tone;
+}
+
+function navigate(screen) {
+  sessionStorage.setItem("rithmic-screen", screen);
+  for (const item of nav) {
+    const active = item.dataset.screen === screen;
+    if (active) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+    root.querySelector('[data-page="' + item.dataset.screen + '"]').hidden = !active;
+  }
+  if (screen === "history") refreshAccounts().catch((error) => feedback(at("history-count"), describeError(error), "error"));
+}
+
+function datetime(value) {
+  if (!value) return "—";
+  const date = new Date(value.includes(" ") ? value.replace(" ", "T") + "Z" : value);
+  return Number.isNaN(date.valueOf()) ? value : date.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
+}
+
+function renderHistory() {
+  const filter = at("filter").value;
+  const visible = accounts.filter((account) => account.email && (!filter || typeOf(account) === filter));
+  const body = at("rows");
+  body.replaceChildren();
+  at("history-count").textContent = visible.length + " tài khoản";
+  for (const account of visible) {
+    const row = body.insertRow();
+    const ok = account.status === "confirmed";
+    for (const item of [account.email, types[typeOf(account)], ok ? "Thành công" : "Thất bại", datetime(account.createdAt)]) {
+      row.insertCell().textContent = item;
     }
+    row.cells[2].dataset.tone = ok ? "ok" : "error";
+    row.cells[3].className = "time";
     const actions = row.insertCell();
-    if (canCopy) {
+    if (account.canCopy) {
       const button = document.createElement("button");
-      button.textContent = "Chép mật khẩu";
-      button.addEventListener("click", async () => {
-        try {
-          const copied = await api.copyPassword(offset, { email, createdAt });
-          notify(copied ? "Đã chép mật khẩu." : "Danh sách đã đổi. Hãy mở lại lịch sử.");
-        } catch (error) {
-          notify(error.message);
-        }
-      });
+      button.type = "button";
+      button.className = "compact-button";
+      button.textContent = "Chép";
+      button.setAttribute("aria-label", "Chép mật khẩu của " + account.email);
+      button.addEventListener("click", () => copyPassword(account, at("history-count")));
       actions.append(button);
     }
   }
-  if (!accounts.length) {
-    const cell = table.insertRow().insertCell();
-    cell.colSpan = 4;
-    cell.className = "empty";
-    cell.textContent = "Chưa có kết quả.";
+  if (!visible.length) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = 5;
+    cell.textContent = "Chưa có tài khoản.";
   }
 }
 
-function showPanel(name) {
-  for (const button of nav) {
-    const selected = button.dataset.panel === name;
-    document.querySelector("#" + button.dataset.panel).hidden = !selected;
-    if (selected) button.setAttribute("aria-current", "page");
-    else button.removeAttribute("aria-current");
-  }
-  if (name === "history") history().catch((error) => notify(error.message));
+async function refreshAccounts() {
+  accounts = await api.accounts();
+  renderHistory();
+  return accounts;
 }
 
-for (const button of nav) button.addEventListener("click", () => showPanel(button.dataset.panel));
+async function copyPassword(account, message) {
+  try {
+    const ok = await api.copyPassword(account.offset, { email: account.email, createdAt: account.createdAt });
+    feedback(message, ok ? "Đã chép mật khẩu." : "Kết quả đã thay đổi. Hãy mở lại lịch sử.", ok ? "" : "error");
+  } catch (error) {
+    feedback(message, describeError(error), "error");
+  }
+}
 
-form.addEventListener("submit", async (event) => {
+function showResult(result, account = null) {
+  const ok = result.status === "confirmed";
+  lastResult = ok ? account : null;
+  at("empty-results").hidden = true;
+  root.querySelector(".result-record").hidden = false;
+  at("result-email").textContent = result.email || "—";
+  at("result-type").textContent = types[typeOf(result)];
+  at("result-password").textContent = lastResult?.canCopy ? "••••••••" : "—";
+  at("copy-result").hidden = !lastResult?.canCopy;
+  feedback(at("result-status"), ok ? "Thành công" : "Thất bại", ok ? "ok" : "error");
+}
+
+function setRunning(active) {
+  running = active;
+  start.disabled = quantity.disabled = type.disabled = active;
+  stop.disabled = !active;
+  if (!active) {
+    manual.hidden = true;
+    manual.reset();
+  }
+}
+
+async function complete(result) {
+  showResult(result);
+  const rows = await refreshAccounts();
+  const record = rows.find((item) => item.email === result.email && item.type === result.type && item.status === result.status);
+  showResult(result, record);
+  if (result.status === "confirmed" && Number(quantity.value) > 1) {
+    quantity.value = Number(quantity.value) - 1;
+    feedback(at("run-help"), "Bấm Tạo tài khoản để bắt đầu lượt tiếp theo.");
+  } else {
+    feedback(at("run-help"), "");
+  }
+}
+
+function fail(error) {
+  showResult({ status: "failed", type: type.value });
+  feedback(at("run-help"), error ? describeError(error) : "", error ? "error" : "");
+}
+
+for (const button of nav) button.addEventListener("click", () => navigate(button.dataset.screen));
+at("open-history").addEventListener("click", () => navigate("history"));
+at("filter").addEventListener("change", renderHistory);
+at("copy-result").addEventListener("click", () => {
+  if (lastResult) void copyPassword(lastResult, at("run-help"));
+});
+
+start.addEventListener("click", async () => {
+  if (running || !quantity.reportValidity()) return;
+  setRunning(true);
+  feedback(at("run-help"), "");
+  try {
+    const result = await api.start(type.value);
+    if (result.external) {
+      manual.hidden = false;
+      manual.elements.email.focus();
+      return;
+    }
+    await complete(result);
+  } catch (error) {
+    fail(error);
+  } finally {
+    if (manual.hidden) setRunning(false);
+  }
+});
+
+stop.addEventListener("click", async () => {
+  stop.disabled = true;
+  try {
+    await api.stop();
+    if (!manual.hidden) {
+      fail();
+      setRunning(false);
+    }
+  } catch (error) {
+    feedback(at("run-help"), describeError(error), "error");
+    stop.disabled = false;
+  }
+});
+
+manual.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const button = form.querySelector("button[type=submit]");
+  const submit = manual.querySelector("button");
+  submit.disabled = stop.disabled = true;
+  try {
+    await complete(await api.storeConfirmed(manual.elements.email.value));
+    setRunning(false);
+  } catch (error) {
+    feedback(at("run-help"), describeError(error), "error");
+    stop.disabled = false;
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+function showSettings(fields) {
+  for (const input of configForm.querySelectorAll("input")) {
+    if (input.type !== "password") input.value = fields[input.name] ?? "";
+    else {
+      input.value = "";
+      input.placeholder = fields[input.name + "Set"] ? "Đã lưu · để trống nếu giữ nguyên" : "";
+    }
+  }
+}
+
+configForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = configForm.querySelector('button[type="submit"]');
   button.disabled = true;
   try {
-    displaySettings(await api.saveSettings(Object.fromEntries(new FormData(form))));
-    notify("Đã lưu cấu hình.");
-    showPanel("registration");
+    showSettings(await api.saveSettings(Object.fromEntries(new FormData(configForm))));
+    feedback(licenseFeedback, "Đã lưu cài đặt.", "ok");
   } catch (error) {
-    notify(error.message);
+    feedback(licenseFeedback, describeError(error), "error");
   } finally {
     button.disabled = false;
   }
 });
 
-function addProgress(message) {
-  const line = document.createElement("li");
-  line.textContent = message;
-  progress.append(line);
-  progress.scrollTop = progress.scrollHeight;
-}
-
-api.onProgress(addProgress);
-start.addEventListener("click", async () => {
-  start.disabled = true;
-  progress.replaceChildren();
-  status.dataset.state = "running";
-  status.textContent = "Đang chạy";
-  addProgress("Đang kiểm tra license…");
+at("check").addEventListener("click", async () => {
+  at("check").disabled = true;
   try {
-    const result = await api.start();
-    status.textContent = outcomes[result.status] ?? "Có lỗi";
-    status.dataset.state = outcomes[result.status] ? "done" : "error";
+    await api.checkLicense();
+    feedback(licenseFeedback, "License hợp lệ.", "ok");
   } catch (error) {
-    status.textContent = "Có lỗi";
-    status.dataset.state = "error";
-    addProgress(error.message.replace(/^Error invoking remote method .*?: Error: /, ""));
+    feedback(licenseFeedback, describeError(error), "error");
   } finally {
-    start.disabled = !configured;
-    if (!document.querySelector("#history").hidden) history().catch((error) => notify(error.message));
+    at("check").disabled = false;
   }
 });
 
-document.querySelector("#folder").addEventListener("click", () => {
-  api.openFolder().catch((error) => notify(error.message));
-});
-
+root.querySelector(".result-record").hidden = true;
 api.settings().then((fields) => {
-  displaySettings(fields);
-  if (!configured) showPanel("settings");
-}).catch((error) => notify(error.message));
+  showSettings(fields);
+  const previousScreen = sessionStorage.getItem("rithmic-screen");
+  if (nav.some((item) => item.dataset.screen === previousScreen)) navigate(previousScreen);
+  else if (!fields.licenseKeySet) navigate("settings");
+}).catch((error) => feedback(licenseFeedback, describeError(error), "error"));
+api.machineId().then((id) => { at("machine-id").textContent = id; }).catch(() => {});
+refreshAccounts().then((rows) => {
+  const latest = rows.find((record) => record.email);
+  if (!running && latest) showResult(latest, latest);
+}).catch((error) => feedback(at("run-help"), describeError(error), "error"));

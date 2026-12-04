@@ -39,9 +39,6 @@ export function findChrome() {
   );
 }
 
-const UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-
 /**
  * Chế độ cửa sổ:
  *   "headless"  — Chrome headless (mặc định, nhanh, nhẹ)
@@ -59,10 +56,7 @@ export function resolveWindowMode(cfg = {}) {
 export async function launch(cfg = {}) {
   const mode = resolveWindowMode(cfg);
   const args = [
-    "--no-sandbox",
-    "--disable-setuid-sandbox",
     "--disable-dev-shm-usage",
-    "--disable-blink-features=AutomationControlled",
     "--window-size=1360,1000",
     "--lang=en-US",
   ];
@@ -88,16 +82,6 @@ export async function launch(cfg = {}) {
   });
 
   const page = await browser.newPage();
-  await page.setUserAgent(UA);
-  await page.setExtraHTTPHeaders({ "accept-language": "en-US,en;q=0.9" });
-  // giấu dấu hiệu automation tối thiểu — trang GWT đơn giản, không cần stealth nặng
-  await page.evaluateOnNewDocument(() => {
-    Object.defineProperty(navigator, "webdriver", { get: () => undefined });
-    // @ts-ignore
-    window.chrome = window.chrome || { runtime: {} };
-    Object.defineProperty(navigator, "languages", { get: () => ["en-US", "en"] });
-    Object.defineProperty(navigator, "plugins", { get: () => [1, 2, 3] });
-  });
 
   return { browser, page };
 }

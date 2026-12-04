@@ -9,6 +9,7 @@ import { packager } from "@electron/packager";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const platform = process.argv[2] || process.platform;
 const arch = process.argv[3] || (platform === "win32" ? "x64" : process.arch);
+const iconExtension = platform === "darwin" || platform === "mas" ? "icns" : platform === "win32" ? "ico" : "png";
 const project = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
 const staging = await fs.mkdtemp(path.join(os.tmpdir(), "rithmic-desktop-"));
 const manifest = {
@@ -26,7 +27,7 @@ const manifest = {
 
 try {
   for (const [directory, files] of [
-    ["desktop", ["main.js", "settings.js", "preload.cjs", "index.html", "styles.css", "renderer.js"]],
+    ["desktop", ["main.js", "settings.js", "preload.cjs", "index.html", "styles.css", "renderer.js", "icon.png"]],
     ["src", ["signup.js", "browser.js", "mail.js", "license.js", "license-check.js"]],
   ]) {
     await fs.mkdir(path.join(staging, directory));
@@ -40,6 +41,7 @@ try {
 
   const paths = await packager({
     dir: staging, name: manifest.productName, electronVersion: project.devDependencies.electron,
+    icon: path.join(root, "desktop", "icon." + iconExtension),
     platform, arch, asar: true, out: path.join(root, "dist"), overwrite: true,
   });
   for (const output of paths) console.log(output);

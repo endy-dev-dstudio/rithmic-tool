@@ -4,8 +4,10 @@
 
 - Đọc file này trước khi sửa code. Ghi lại quyết định anh và em đã thống nhất, rồi cập nhật nhật ký sau mỗi thay đổi với file liên quan, hành vi thay đổi và kết quả kiểm tra.
 - Giữ code dễ đọc và bám theo cách chia module hiện có. Dùng lại hàm phù hợp, đặt tên theo nhiệm vụ và giới hạn thay đổi trong phạm vi đã chốt.
+- Khi duyệt giao diện trên máy, dùng một cửa sổ Rithmic Tool (Dev) để tự cập nhật sau mỗi lần sửa.
 - Ghi đề xuất hoặc lỗi phát hiện được vào mục đang mở. Chỉ đưa quyết định vào mục đã chốt sau khi thống nhất với anh. Tránh lưu mật khẩu, token, license key hoặc dữ liệu tài khoản thật vào file này.
 - Khôi phục bản desktop để sử dụng. Luồng hiện tại dùng IMAP và khách xác minh trực tiếp trên trang Rithmic. Dữ liệu đăng ký Rithmic lưu phía khách.
+- Giao diện desktop dùng ba mục Tạo tài khoản, Lịch sử và Cài đặt. Căn nút Tạo tài khoản và Dừng sang phải. Trong phần kết quả, đặt nút Xem lịch sử cùng hàng với Kết quả gần nhất và đặt dòng Trạng thái dưới Mật khẩu. Trạng thái kết quả chỉ gồm Thành công và Thất bại. Sidebar có dòng Developed by Phan Đình Vàng bên dưới đường phân cách.
 - Bản web và Supabase vẫn là phương án đã phác thảo. Cách tích hợp hộp thư cho bản web chưa chốt.
 
 ## Hiện trạng đã rà soát
@@ -23,9 +25,9 @@
 
 ## Phát hiện đang mở
 
-- `accounts.csv` dùng `writeFile()` cả khi file đã tồn tại. Lần chạy sau ghi đè lịch sử CSV và làm mất dòng tiêu đề. `accounts.json` tích lũy lịch sử riêng. Chưa chốt cách sửa hoặc định dạng lưu trữ mới.
+- `accounts.csv` hiện ghi nối kết quả mới. Các dòng hoặc dòng tiêu đề từng bị bản cũ ghi đè không được tái tạo tự động.
 - Kết quả chỉ được ghi cuối lượt chạy. Nếu tiến trình dừng giữa chừng, các kết quả mới có thể chưa được lưu.
-- Tool lưu và in mật khẩu Rithmic dạng văn bản thường. Link mở từ email chưa được kiểm tra tên miền và trình duyệt được mở với sandbox bị tắt. Chưa chốt phạm vi xử lý các điểm này.
+- Kết quả Rithmic có thể lưu mật khẩu dạng văn bản thường. Link mở từ email chưa được kiểm tra tên miền. Bản desktop mới dùng sandbox mặc định của Chrome.
 
 ## Nhật ký
 
@@ -41,3 +43,9 @@
 - Thêm app Electron với các màn hình Đăng ký, Lịch sử và Cấu hình. Tách `runRegistration()` để GUI và CLI dùng chung kiểm tra license và lưu kết quả. Đóng gói Windows x64 và Mac Intel với danh sách file client riêng. Kiểm tra giao diện Electron và IPC trên máy Mac, cùng luồng nhập cấu hình và lịch sử bằng dữ liệu giả lập. Chưa chạy trên Windows thật hoặc gửi đăng ký Rithmic thật.
 - Chốt chuyển sang web. Đưa mã desktop chưa commit và bản build ra khỏi repo vào Thùng rác để có thể khôi phục. Xóa API license cũ, bot quản trị cũ, các file key và gắn máy mẫu rỗng, cùng các module OCR không còn được dùng. Giữ IMAP và mã tham chiếu xác minh thủ công. Kiểm tra source và lệnh kiểm tra Chrome cục bộ.
 - Khôi phục mã desktop và bản build từ bản sao trong Thùng rác, lấy lại API license và bot Telegram đi kèm từ Git. Kiểm tra source, bản Mac và API license cục bộ. Chưa deploy hoặc cập nhật GitHub.
+- Áp dụng bản thiết kế đã duyệt vào Electron. Lịch sử đọc được dữ liệu cũ và lọc theo loại. Số lượng là số lượt người dùng muốn thực hiện, mỗi lượt bắt đầu riêng. Finamark và AMPGlobal mở trang chính thức để khách thực hiện và tự lưu email đã xác nhận. Thêm kiểm tra key đã lưu và hủy chờ thư IMAP, sửa CSV để giữ các kết quả trước. Tên tác giả đang chờ URL. Đã đóng gói Mac Intel và Windows x64, kiểm tra Electron và luồng giả lập.
+- Chỉnh lại các thành phần desktop để ô nhập, nút bấm, nhãn và bảng cùng căn lề. Thiết lập bố cục cho cửa sổ hẹp, giữ tiêu đề cột cùng hướng với dữ liệu và làm nút chép gọn hơn. Kiểm tra ba màn hình ở bốn chiều rộng với giao diện sáng và tối.
+- Chuẩn hóa hai ô chọn Loại tài khoản ở màn hình Tạo tài khoản và Lịch sử. Dùng chiều rộng 184 px khi đủ chỗ, chừa khoảng cách giữa chữ và mũi tên, căn mũi tên giữa chiều cao của ô. Kiểm tra ở mật độ 1× và 2×.
+- Electron dev theo dõi HTML, CSS, renderer và preload. Thay đổi tải lại đúng cửa sổ và giữ mục đang xem. Tạm hoãn tải lại trong lượt đang chạy. Phiên dev dùng thư mục dữ liệu riêng. Đã thử chỉnh CSS khi đang xem Lịch sử và kiểm tra cửa sổ giữ nguyên.
+- Gắn liên kết Telegram `https://t.me/phandinhvang` vào tên Phan Đình Vàng ở chân sidebar. Electron mở đúng URL này bằng trình duyệt mặc định.
+- Dùng PNG do anh gửi làm icon ở sidebar và Dock của phiên Dev. Đóng gói cùng hình thành ICNS cho Mac và ICO cho Windows.

@@ -1,6 +1,5 @@
 import { ImapFlow } from "imapflow";
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+import { setTimeout as delay } from "node:timers/promises";
 
 const stripHtml = (html) =>
   (html || "")
@@ -83,12 +82,13 @@ export async function createMailbox(cfg = {}, log = console.log) {
 /**
  * Chờ mail mới kể từ `since`. Trả về { subject, text, html } hoặc null.
  */
-export async function waitForMail(mailbox, { since = Date.now(), timeoutMs = 300000, log = console.log } = {}) {
+export async function waitForMail(mailbox, { since = Date.now(), timeoutMs = 300000, log = console.log, signal } = {}) {
   const t0 = Date.now();
   const seen = new Set();
   let tick = 0;
 
   while (Date.now() - t0 < timeoutMs) {
+    signal?.throwIfAborted();
     tick++;
     try {
       const list = await mailbox.messages();
@@ -112,7 +112,7 @@ export async function waitForMail(mailbox, { since = Date.now(), timeoutMs = 300
     }
 
     if (tick % 6 === 0) log(`  ...vẫn chờ mail (${Math.round((Date.now() - t0) / 1000)}s)`);
-    await sleep(5000);
+    await delay(5000, undefined, { signal });
   }
   return null;
 }

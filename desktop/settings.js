@@ -44,12 +44,12 @@ export function createSettings(directory, encryption) {
   async function save(input) {
     const stored = await readJson(file, {});
     const fields = Object.fromEntries(Object.keys(initial).map((key) => [key, String(input[key] ?? "").trim()]));
-    const server = new URL(fields.licenseBase);
-    if (server.protocol !== "https:" || server.username || server.password || server.search || server.hash) {
+    const server = URL.parse(fields.licenseBase);
+    if (server?.protocol !== "https:" || server.username || server.password || server.search || server.hash) {
       throw new Error("Nhập địa chỉ HTTPS của máy chủ license.");
     }
     if (!/^[\w.-]+$/.test(fields.imapHost) || !/^\d+$/.test(fields.imapPort) ||
-        Number(fields.imapPort) < 1 || Number(fields.imapPort) > 65535 || !fields.imapUser) {
+        Number(fields.imapPort) < 1 || Number(fields.imapPort) > 65535) {
       throw new Error("Kiểm tra máy chủ, cổng và tên đăng nhập IMAP.");
     }
 
@@ -72,22 +72,36 @@ export function createSettings(directory, encryption) {
     return publicSettings({ fields, vault });
   }
 
+  function readSecret(stored, key) {
+    const encrypted = stored.vault?.[key];
+    return encrypted ? encryption.decryptString(Buffer.from(encrypted, "base64")) : "";
+  }
+
+  function licenseFrom(stored) {
+    const base = stored.fields?.licenseBase;
+    const key = readSecret(stored, "licenseKey");
+    if (!base || !key) throw new Error("Điền địa chỉ server và license key trong Cài đặt.");
+    return { base, key };
+  }
+
+  async function licenseConfig() {
+    return licenseFrom(await readJson(file, {}));
+  }
+
   async function registrationConfig() {
     const stored = await readJson(file, {});
     const fields = publicSettings(stored);
-    const secret = (name) => stored.vault?.[name] ?
-      encryption.decryptString(Buffer.from(stored.vault[name], "base64")) : "";
-    const key = secret("licenseKey");
-    const pass = secret("imapPassword");
-    if (!fields.licenseBase || !fields.imapUser || !key || !pass) {
-      throw new Error("Điền địa chỉ server, license key và thông tin IMAP trong mục Cấu hình.");
+    const license = licenseFrom(stored);
+    const pass = readSecret(stored, "imapPassword");
+    if (!fields.imapUser || !pass) {
+      throw new Error("Điền thông tin IMAP trong mục Cài đặt.");
     }
     const { firstName, lastName, phone, street, city, state, zip, country } = fields;
     if (![firstName, lastName, phone, street, city, zip].every(Boolean)) {
-      throw new Error("Điền đầy đủ hồ sơ đăng ký trong mục Cấu hình.");
+      throw new Error("Điền đầy đủ hồ sơ đăng ký trong mục Cài đặt.");
     }
     return {
-      license: { base: fields.licenseBase, key },
+      license,
       mail: {
         address: fields.address,
         imap: { host: fields.imapHost, port: Number(fields.imapPort), secure: true, user: fields.imapUser, pass },
@@ -97,5 +111,5 @@ export function createSettings(directory, encryption) {
     };
   }
 
-  return { read, save, registrationConfig };
+  return { read, save, licenseConfig, registrationConfig };
 }
