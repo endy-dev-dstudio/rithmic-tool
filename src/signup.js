@@ -287,7 +287,7 @@ async function advanceAgreement(page, log) {
 async function runOne(cfg, log, opts) {
   const { signal } = opts;
   signal?.throwIfAborted();
-  const mailbox = await createMailbox(cfg.mail, log);
+  const mailbox = await createMailbox({ signal });
   const email = mailbox.address;
   let browser;
   let page;
@@ -383,7 +383,6 @@ async function runOne(cfg, log, opts) {
     signal?.removeEventListener("abort", closeBrowser);
     await page?.close().catch(() => {});
     await browser?.close().catch(() => {});
-    await mailbox.close().catch(() => {});
   }
 }
 
@@ -446,7 +445,10 @@ export async function runRegistration(cfg, opts, log) {
       } catch (error) {
         opts.signal?.throwIfAborted();
         log(`  ✗ lỗi: ${error.message}`);
-        results.push({ email: "", password: "", status: "error: " + error.message, createdAt: stamp() });
+        results.push({
+          email: "", password: "", status: "error: " + error.message, createdAt: stamp(),
+          ...(opts.accountType ? { type: opts.accountType } : {}),
+        });
       }
     }
   } finally {

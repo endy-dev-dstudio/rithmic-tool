@@ -24,6 +24,6 @@ Chạy `npm run server` bằng tài khoản dịch vụ và kiểm tra `GET /hea
 | `/reset MÃ CONFIRM` | Gỡ các máy đã gắn. Cấp key mới nếu cần thu hồi quyền của người đang giữ key cũ. |
 | `/config [NGÀY SỐ_MÁY]` | Xem hoặc đổi mặc định cấp mới. Ban đầu là 30 ngày và 1 máy. |
 
-Dùng mã quản trị bot trả về cho các lệnh quản lý. Máy chủ lưu mã băm của key cùng tên khách, hạn sử dụng, thiết bị và lần kết nối gần nhất. App gửi key và mã thiết bị khi kiểm tra quyền qua HTTPS. Dữ liệu đăng ký Rithmic và thông tin IMAP nằm trên máy khách.
+Dùng mã quản trị bot trả về cho các lệnh quản lý. Máy chủ lưu mã băm của key cùng tên khách, hạn sử dụng, thiết bị và lần kết nối gần nhất. App gửi key và mã thiết bị khi kiểm tra quyền qua HTTPS. Dữ liệu đăng ký Rithmic được lưu trên máy khách.
 
 Ứng dụng kiểm tra trước mỗi lượt chạy và gửi tín hiệu mỗi 5 phút. Khóa key chặn lượt tiếp theo. Mục Đang hoạt động phản ánh thiết bị vừa kết nối và có thể còn xuất hiện một thời gian ngắn sau khi app đóng.

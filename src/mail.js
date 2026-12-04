@@ -1,4 +1,4 @@
-import { ImapFlow } from "imapflow";
+import { randomBytes } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
 const stripHtml = (html) =>
@@ -27,54 +27,52 @@ export function extractLink(text) {
   );
 }
 
-/* -------------------------------- IMAP ------------------------------- */
+const mailApi = "https://api.mail.tm";
 
-export async function createMailbox(cfg = {}, log = console.log) {
-  if (cfg?.provider && String(cfg.provider).toLowerCase() !== "imap") {
-    throw new Error("Chỉ hỗ trợ IMAP. Kiểm tra cấu hình mail.imap.");
-  }
+async function mailRequest(path, { headers, signal, ...options } = {}) {
+  const timeout = AbortSignal.timeout(10000);
+  const response = await fetch(mailApi + path, {
+    ...options,
+    headers: { accept: "application/ld+json", ...headers },
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  });
+  if (!response.ok) throw new Error(`Mail.tm trả lỗi HTTP ${response.status}.`);
+  return response.json();
+}
 
-  const { address: imapAddress, user, pass, auth, ...options } = cfg?.imap || {};
-  const credentials = auth || { user, pass };
-  const address = cfg?.address || imapAddress || credentials.user;
-  if (!options.host || !credentials.user || !(credentials.pass || credentials.accessToken)) {
-    throw new Error("Chưa cấu hình máy chủ, tài khoản hoặc mật khẩu IMAP trong mail.imap.");
-  }
+export async function createMailbox({ signal } = {}) {
+  const domains = await mailRequest("/domains", { signal });
+  const domain = domains["hydra:member"]?.find((item) => item.isActive && !item.isPrivate)?.domain;
+  if (!domain) throw new Error("Mail.tm chưa có tên miền khả dụng.");
 
-  const client = new ImapFlow({ ...options, auth: credentials, logger: false });
-  client.on("error", (error) => log(`  lỗi kết nối IMAP: ${error.message}`));
-  try {
-    await client.connect();
-    await client.mailboxOpen("INBOX");
-  } catch (error) {
-    client.close();
-    throw error;
-  }
+  const address = `r${randomBytes(10).toString("hex")}@${domain}`;
+  const password = randomBytes(24).toString("base64url");
+  const credentials = {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ address, password }),
+    signal,
+  };
+  await mailRequest("/accounts", credentials);
+  const { token } = await mailRequest("/token", credentials);
+  if (!token) throw new Error("Mail.tm chưa cấp quyền đọc hộp thư.");
+  const auth = { headers: { authorization: `Bearer ${token}` }, signal };
 
   return {
     address,
     async messages() {
-      const out = [];
-      for await (const m of client.fetch({ seen: false }, { uid: true, envelope: true, internalDate: true })) {
-        out.push({
-          id: m.uid,
-          subject: m.envelope?.subject || "",
-          from: m.envelope?.from?.[0]?.address || "",
-          intro: "",
-          ts: new Date(m.internalDate || Date.now()).getTime(),
-        });
-      }
-      return out.sort((a, b) => b.ts - a.ts);
+      const list = await mailRequest("/messages", auth);
+      return (list["hydra:member"] || []).map((message) => ({
+        id: message.id,
+        subject: message.subject || "",
+        from: message.from?.address || "",
+        ts: Date.parse(message.createdAt) || 0,
+      }));
     },
     async body(id) {
-      const m = await client.fetchOne(id, { source: true, envelope: true }, { uid: true }).catch(() => null);
-      if (!m) return { subject: "", text: "", html: "" };
-      const raw = m.source ? m.source.toString("utf8") : "";
-      const html = raw;
-      return { subject: m.envelope?.subject || "", text: stripHtml(raw), html };
-    },
-    async close() {
-      await client.logout().catch(() => {});
+      const message = await mailRequest(`/messages/${encodeURIComponent(id)}`, auth);
+      const html = Array.isArray(message.html) ? message.html.join("\n") : message.html || "";
+      return { subject: message.subject || "", text: `${message.text || ""}\n${stripHtml(html)}`.trim(), html };
     },
   };
 }
@@ -98,16 +96,19 @@ export async function waitForMail(mailbox, { since = Date.now(), timeoutMs = 300
 
       if (fresh.length) {
         for (const m of fresh) {
-          seen.add(m.id);
           const body = await mailbox.body(m.id);
+          seen.add(m.id);
           const text = `${body.subject}\n${body.text}`;
           if (/rithmic/i.test(text) || /rithmic/i.test(m.from) || /rithmic/i.test(m.subject)) {
-            return { ...body, subject: body.subject || m.subject, link: extractLink(text) };
+            const hrefs = [...(body.html || "").matchAll(/\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/gi)]
+              .map((match) => match[1].replace(/&amp;/gi, "&"));
+            return { ...body, subject: body.subject || m.subject, link: extractLink([text, ...hrefs].join("\n")) };
           }
           log(`  (bỏ qua mail không liên quan: ${m.subject})`);
         }
       }
     } catch (e) {
+      signal?.throwIfAborted();
       log(`  lỗi đọc hộp thư: ${e.message}`);
     }
 

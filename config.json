@@ -16,18 +16,6 @@
     "proxy": "",
     "userDataDir": ""
   },
-  "mail": {
-    "provider": "imap",
-    "address": "",
-    "imap": {
-      "host": "imap.gmail.com",
-      "port": 993,
-      "secure": true,
-      "user": "yourmail@gmail.com",
-      "pass": "app-password-16-ky-tu",
-      "address": "yourmail+rit1@gmail.com"
-    }
-  },
   "mailTimeoutMs": 300000,
   "license": {
     "base": "",

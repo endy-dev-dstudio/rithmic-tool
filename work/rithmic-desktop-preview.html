@@ -1,0 +1,239 @@
+<section id="rithmic-desktop-sketch" aria-label="Bản phác thảo ứng dụng Rithmic Tool">
+  <style>
+    #rithmic-desktop-sketch {
+      --shell: #1c2027;
+      --panel: #242932;
+      --edge: #393f49;
+      --ink: #f4f4f5;
+      --quiet: #b5bac6;
+      --go: #c9ef93;
+      color-scheme: dark;
+      color: var(--ink);
+      background: var(--shell);
+      font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+      border: 1px solid var(--edge);
+      border-radius: 15px;
+      overflow: hidden;
+    }
+    #rithmic-desktop-sketch * { box-sizing: border-box; }
+    #rithmic-desktop-sketch [hidden] { display: none; }
+    #rithmic-desktop-sketch h2, #rithmic-desktop-sketch h3, #rithmic-desktop-sketch p { margin: 0; color: inherit; }
+    #rithmic-desktop-sketch h2 { font-size: 21px; font-weight: 650; letter-spacing: -.025em; }
+    #rithmic-desktop-sketch h3 { font-size: 14px; font-weight: 650; }
+    #rithmic-desktop-sketch .desk-bar, #rithmic-desktop-sketch .desk-command {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px 20px;
+      border-bottom: 1px solid var(--edge);
+    }
+    #rithmic-desktop-sketch .desk-bar { background: #20242c; }
+    #rithmic-desktop-sketch .desk-title, #rithmic-desktop-sketch .desk-actions, #rithmic-desktop-sketch .desk-info {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    #rithmic-desktop-sketch .desk-title { gap: 11px; }
+    #rithmic-desktop-sketch .desk-brand {
+      display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px;
+      background: #333b33; color: var(--go);
+    }
+    #rithmic-desktop-sketch .desk-state { color: var(--go); font-size: 12px; background: #303b29; border-radius: 20px; padding: 4px 10px; }
+    #rithmic-desktop-sketch .desk-state[data-state="running"] { color: #fff0b4; background: #49402b; }
+    #rithmic-desktop-sketch .desk-info { gap: 18px 23px; align-items: end; }
+    #rithmic-desktop-sketch .desk-field { display: grid; gap: 5px; }
+    #rithmic-desktop-sketch .desk-label { color: var(--quiet); font-size: 12px; display: block; }
+    #rithmic-desktop-sketch .desk-button, #rithmic-desktop-sketch summary,
+    #rithmic-desktop-sketch input, #rithmic-desktop-sketch select {
+      background: #2d333d; border: 1px solid #454b57; border-radius: 7px;
+      color: var(--ink); font: inherit; padding: 7px 11px;
+    }
+    #rithmic-desktop-sketch .desk-button, #rithmic-desktop-sketch summary { cursor: pointer; }
+    #rithmic-desktop-sketch .desk-stepper, #rithmic-desktop-sketch .desk-device {
+      display: flex; gap: 5px; align-items: center; flex-wrap: wrap;
+    }
+    #rithmic-desktop-sketch .desk-stepper input { width: 58px; text-align: center; }
+    #rithmic-desktop-sketch .desk-device input { width: 99px; font-family: ui-monospace, monospace; }
+    #rithmic-desktop-sketch select { max-width: 100%; }
+    #rithmic-desktop-sketch .desk-substatus { color: var(--quiet); font-size: 12px; }
+    #rithmic-desktop-sketch .desk-headstatus { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    #rithmic-desktop-sketch .desk-button:hover:not(:disabled), #rithmic-desktop-sketch summary:hover { background: #3b414c; }
+    #rithmic-desktop-sketch .desk-button:disabled { opacity: .5; cursor: default; }
+    #rithmic-desktop-sketch .desk-primary, #rithmic-desktop-sketch .desk-primary:hover:not(:disabled) {
+      background: var(--go); color: #222f18; border-color: var(--go); font-weight: 650;
+    }
+    #rithmic-desktop-sketch .desk-stop:not(:disabled) { background: #4a292d; color: #ffccd0; border-color: #8c5156; }
+    #rithmic-desktop-sketch .desk-content { display: grid; grid-template-columns: 1.22fr 1fr; gap: 14px; padding: 17px 20px; }
+    #rithmic-desktop-sketch .desk-zone { border: 1px solid var(--edge); background: var(--panel); border-radius: 10px; min-width: 0; }
+    #rithmic-desktop-sketch .desk-zone h3 { padding: 12px 14px; border-bottom: 1px solid var(--edge); }
+    #rithmic-desktop-sketch .desk-log { margin: 0; padding: 12px 14px; list-style: none; min-height: 135px; }
+    #rithmic-desktop-sketch .desk-log li { color: var(--quiet); padding: 3px 0; overflow-wrap: anywhere; }
+    #rithmic-desktop-sketch .desk-log li:last-child { color: var(--ink); }
+    #rithmic-desktop-sketch .desk-log time { color: #a5b29a; margin-right: 7px; font: 12px ui-monospace, monospace; }
+    #rithmic-desktop-sketch .desk-continue { margin: 0 14px 12px; }
+    #rithmic-desktop-sketch .desk-result { padding: 13px 14px; overflow-wrap: anywhere; }
+    #rithmic-desktop-sketch .desk-result p + p { margin-top: 4px; }
+    #rithmic-desktop-sketch .desk-result-state { color: var(--go); }
+    #rithmic-desktop-sketch .desk-note { color: var(--quiet); font-size: 12px; padding: 0 20px 13px; }
+    #rithmic-desktop-sketch .desk-footer { display: flex; align-items: start; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--edge); padding: 13px 20px; }
+    #rithmic-desktop-sketch summary { width: fit-content; }
+    #rithmic-desktop-sketch .desk-settings-list {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 12px 0 0;
+    }
+    @media (max-width: 610px) {
+      #rithmic-desktop-sketch .desk-content { grid-template-columns: 1fr; }
+      #rithmic-desktop-sketch .desk-info { gap: 13px; }
+      #rithmic-desktop-sketch .desk-settings-list { grid-template-columns: 1fr; }
+    }
+  </style>
+  <header class="desk-bar">
+    <div class="desk-title">
+      <span class="desk-brand" aria-hidden="true"><i data-lucide="activity"></i></span>
+      <h2>Rithmic Tool</h2>
+      <small class="desk-label">Bản xem trước</small>
+    </div>
+    <div class="desk-headstatus">
+      <span class="desk-state" data-role="state" aria-live="polite">Sẵn sàng</span>
+      <span class="desk-substatus" data-role="session">Lượt trước đã hoàn tất</span>
+    </div>
+  </header>
+  <div class="desk-command">
+    <div class="desk-info">
+      <div class="desk-field">
+        <label for="rithmic-preview-count" class="desk-label">Số tài khoản</label>
+        <div class="desk-stepper">
+          <button type="button" class="desk-button" data-role="less" aria-label="Giảm số tài khoản" disabled>−</button>
+          <input id="rithmic-preview-count" data-role="count" type="number" min="1" max="99" value="1">
+          <button type="button" class="desk-button" data-role="more" aria-label="Tăng số tài khoản">+</button>
+        </div>
+      </div>
+      <div class="desk-field">
+        <label for="rithmic-preview-device" class="desk-label">Mã thiết bị</label>
+        <div class="desk-device">
+          <input id="rithmic-preview-device" data-role="device" readonly value="DEMO-82C4">
+          <button type="button" class="desk-button" data-role="copy">Chép mã</button>
+        </div>
+      </div>
+      <div class="desk-field">
+        <label for="rithmic-preview-mode" class="desk-label">Chế độ đăng ký</label>
+        <select id="rithmic-preview-mode" data-role="mode">
+          <option>Finamark (14 ngày)</option>
+          <option selected>AMPGlobal (30 ngày)</option>
+        </select>
+      </div>
+    </div>
+    <div class="desk-actions">
+      <button type="button" class="desk-button desk-primary" data-role="start">Bắt đầu</button>
+      <button type="button" class="desk-button desk-stop" data-role="stop" disabled>Dừng</button>
+    </div>
+  </div>
+  <div class="desk-content">
+    <section class="desk-zone">
+      <h3>Nhật ký hoạt động</h3>
+      <ol class="desk-log" data-role="log" aria-live="polite">
+        <li><time datetime="14:28">14:28</time>Đã kiểm tra license</li>
+        <li><time datetime="14:29">14:29</time>Đã nhận thư xác nhận</li>
+        <li><time datetime="14:30">14:30</time>Đã lưu kết quả trên máy</li>
+      </ol>
+      <button type="button" class="desk-button desk-continue" data-role="verify" hidden>Xác minh xong · mô phỏng</button>
+    </section>
+    <section class="desk-zone">
+      <h3>Tài khoản thành công</h3>
+      <div class="desk-result" aria-live="polite">
+        <p><strong data-role="resultEmail">demo@example.com</strong></p>
+        <p data-role="resultMode">AMPGlobal (30 ngày)</p>
+        <p class="desk-result-state" data-role="resultState">Đã xác nhận</p>
+        <p><span class="desk-label">Mật khẩu</span><code aria-label="Mật khẩu được che">••••••••</code></p>
+      </div>
+    </section>
+  </div>
+  <p class="desk-note" data-role="notice" role="status" hidden></p>
+  <footer class="desk-footer">
+    <details>
+      <summary>Cấu hình</summary>
+      <div class="desk-settings-list">
+        <p><span class="desk-label">Giấy phép</span>Máy chủ và license key</p>
+        <p><span class="desk-label">Hộp thư</span>Kết nối IMAP</p>
+        <p><span class="desk-label">Hồ sơ</span>Thông tin điền form</p>
+      </div>
+    </details>
+    <div class="desk-actions" aria-label="Hỗ trợ">
+      <button type="button" class="desk-button" data-role="group">Nhóm hỗ trợ</button>
+      <button type="button" class="desk-button" data-role="admin">Liên hệ quản trị</button>
+    </div>
+  </footer>
+  <script>
+    (() => {
+      const root = document.getElementById("rithmic-desktop-sketch");
+      const get = (name) => root.querySelector('[data-role="' + name + '"]');
+      const state = get("state");
+      const start = get("start");
+      const stop = get("stop");
+      const verify = get("verify");
+      const list = get("log");
+      const result = get("resultState");
+      const count = get("count");
+      const mode = get("mode");
+      const less = get("less");
+      const more = get("more");
+      const session = get("session");
+      const notice = get("notice");
+      const device = get("device");
+      let running = false;
+      function adjustCount(value) {
+        count.value = Math.min(Number(count.max), Math.max(Number(count.min), Math.trunc(Number(value)) || 1));
+        less.disabled = running || Number(count.value) === Number(count.min);
+        more.disabled = running || Number(count.value) === Number(count.max);
+      }
+      function tell(message) {
+        notice.hidden = false;
+        notice.textContent = message;
+      }
+      function log(lines) {
+        const stamp = new Date().toLocaleTimeString("vi-VN");
+        list.replaceChildren(...lines.map((message) => {
+          const row = document.createElement("li");
+          const clock = document.createElement("time");
+          clock.textContent = stamp;
+          row.append(clock, message);
+          return row;
+        }));
+      }
+      function setState(label, details, active) {
+        running = active;
+        state.textContent = label;
+        session.textContent = details;
+        state.dataset.state = running ? "running" : "idle";
+        start.disabled = running;
+        stop.disabled = !running;
+        verify.hidden = !running;
+        count.disabled = mode.disabled = running;
+        adjustCount(count.value);
+      }
+      less.addEventListener("click", () => adjustCount(Number(count.value) - 1));
+      more.addEventListener("click", () => adjustCount(Number(count.value) + 1));
+      count.addEventListener("change", () => adjustCount(count.value));
+      get("copy").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(device.value);
+          tell("Đã chép mã thiết bị mẫu.");
+        } catch {
+          device.focus();
+          device.select();
+          tell("Đã chọn mã thiết bị. Nhấn Cmd+C hoặc Ctrl+C để chép.");
+        }
+      });
+      get("group").addEventListener("click", () => tell("Đường dẫn nhóm hỗ trợ sẽ được cấu hình khi phát hành."));
+      get("admin").addEventListener("click", () => tell("Đường dẫn liên hệ quản trị sẽ được cấu hình khi phát hành."));
+      start.addEventListener("click", () => {
+        setState("Chờ xác minh", mode.value, true);
+        log([`Thiết lập mẫu · ${count.value} tài khoản · ${mode.value}`, "License hợp lệ", "Chờ xác minh trên trang Rithmic"]);
+      });
+      stop.addEventListener("click", () => {
+        setState("Đã dừng", "Lượt mẫu chưa hoàn tất", false);
+        log(["Đã dừng lượt đang chạy"]);
+      });
+      verify.addEventListener("click", () => {
+        setState("Hoàn tất", "Đã lưu kết quả mẫu", false);
+        log(["Đã nhận thư xác nhận qua IMAP", "Đã lưu kết quả trên máy"]);
+        get("resultMode").textContent = mode.value;
+        result.textContent = "Đã xác nhận";
+      });
+    })();
+  </script>
+</section>

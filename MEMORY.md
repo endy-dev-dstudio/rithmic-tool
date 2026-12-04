@@ -6,13 +6,16 @@
 - Giữ code dễ đọc và bám theo cách chia module hiện có. Dùng lại hàm phù hợp, đặt tên theo nhiệm vụ và giới hạn thay đổi trong phạm vi đã chốt.
 - Khi duyệt giao diện trên máy, dùng một cửa sổ Rithmic Tool (Dev) để tự cập nhật sau mỗi lần sửa.
 - Ghi đề xuất hoặc lỗi phát hiện được vào mục đang mở. Chỉ đưa quyết định vào mục đã chốt sau khi thống nhất với anh. Tránh lưu mật khẩu, token, license key hoặc dữ liệu tài khoản thật vào file này.
-- Khôi phục bản desktop để sử dụng. Luồng hiện tại dùng IMAP và khách xác minh trực tiếp trên trang Rithmic. Dữ liệu đăng ký Rithmic lưu phía khách.
+- Khôi phục bản desktop để sử dụng. Luồng hiện tại tự tạo hộp thư tạm qua Mail.tm và khách xác minh trực tiếp trên trang Rithmic. Dữ liệu đăng ký Rithmic lưu phía khách.
 - Giao diện desktop dùng ba mục Tạo tài khoản, Lịch sử và Cài đặt. Căn nút Tạo tài khoản và Dừng sang phải. Trong phần kết quả, đặt nút Xem lịch sử cùng hàng với Kết quả gần nhất và đặt dòng Trạng thái dưới Mật khẩu. Trạng thái kết quả chỉ gồm Thành công và Thất bại. Sidebar có dòng Developed by Phan Đình Vàng bên dưới đường phân cách.
+- Chốt giao diện desktop anh đã duyệt trong cửa sổ Rithmic Tool (Dev) làm giao diện phát hành Rithmic Tool 1.0.0, tại commit `c73130c`.
+- Cố định URL máy chủ license trong gói desktop. Khách chỉ nhập license key trong phần license. Gói phát hành nhận URL HTTPS từ `LICENSE_SERVER_URL` lúc đóng gói. Phiên Dev mặc định dùng máy chủ cục bộ.
+- Cài đặt desktop chỉ nhập license key. Luồng Rithmic đọc hồ sơ từ `config.json` khi bắt đầu một lượt và tự tạo hộp thư tạm cho lượt đó qua Mail.tm.
 - Bản web và Supabase vẫn là phương án đã phác thảo. Cách tích hợp hộp thư cho bản web chưa chốt.
 
 ## Hiện trạng đã rà soát
 
-- `src/signup.js` là mã Node còn lại để mở form, chờ người dùng xác minh và gửi form, đọc thư qua IMAP rồi lưu kết quả cục bộ. Cấu hình nằm trong `config.json`. `accounts.json` và `accounts.csv` có thể chứa mật khẩu Rithmic dạng văn bản thường.
+- `src/signup.js` là mã Node để mở form, chờ người dùng xác minh và gửi form, đọc thư qua Mail.tm rồi lưu kết quả cục bộ. Cấu hình hồ sơ nằm trong `config.json`. `accounts.json` và `accounts.csv` có thể chứa mật khẩu Rithmic dạng văn bản thường.
 - Mã desktop và bản build Mac Intel, Windows x64 đã được khôi phục. API license và bot Telegram đi kèm dùng kho JSON. Luồng desktop kiểm tra license qua API trước khi bắt đầu đăng ký. Các module giải CAPTCHA cũ vẫn đã được gỡ.
 - Rà soát tĩnh chưa thấy dấu hiệu mã độc rõ trong mã nguồn và phần mã ứng dụng nhúng đã kiểm tra. `rithmic-tool.exe` không có chữ ký số, mã nhúng đã được làm rối và thiếu script build để đối chiếu bản phát hành. Chưa chạy hoặc xác minh toàn bộ file thực thi.
 
@@ -49,3 +52,8 @@
 - Electron dev theo dõi HTML, CSS, renderer và preload. Thay đổi tải lại đúng cửa sổ và giữ mục đang xem. Tạm hoãn tải lại trong lượt đang chạy. Phiên dev dùng thư mục dữ liệu riêng. Đã thử chỉnh CSS khi đang xem Lịch sử và kiểm tra cửa sổ giữ nguyên.
 - Gắn liên kết Telegram `https://t.me/phandinhvang` vào tên Phan Đình Vàng ở chân sidebar. Electron mở đúng URL này bằng trình duyệt mặc định.
 - Dùng PNG do anh gửi làm icon ở sidebar và Dock của phiên Dev. Đóng gói cùng hình thành ICNS cho Mac và ICO cho Windows.
+- Ghi nhận duyệt phát hành giao diện desktop 1.0.0. Đối chiếu 12 file ứng dụng trong mỗi gói Mac Intel và Windows x64 với mã nguồn đã duyệt. Kiểm tra tính toàn vẹn của ZIP Windows và đối chiếu file thực thi cùng gói mã nhúng với bản đóng gói trong `dist`.
+- Bỏ ô địa chỉ máy chủ license trong `desktop/index.html` và dùng URL đóng gói qua `desktop/main.js` cùng `desktop/package.js`. `desktop/settings.js` bỏ qua URL cũ và giữ key, mật khẩu IMAP đã lưu. `src/license-check.js` kiểm tra desktop theo cấu hình cố định và giữ cơ chế ghi đè của CLI. Đã mở phiên Dev riêng để kiểm tra giao diện, thử cấu hình cũ bằng dữ liệu mẫu và kiểm tra từ chối đóng gói khi thiếu URL HTTPS hợp lệ. Chờ URL phát hành để tạo lại bản Mac và Windows.
+- Bỏ form IMAP và hồ sơ cùng CSS liên quan trong `desktop/index.html` và `desktop/styles.css`. `desktop/main.js` đọc cấu hình đăng ký từ `config.json`. `desktop/package.js` đưa cấu hình đăng ký vào gói. Cài đặt desktop chỉ hiển thị và cập nhật trạng thái license key. Đã kiểm tra đọc key từ dữ liệu cũ và xác nhận key thử hợp lệ trong cửa sổ Dev mới. Chưa chạy IMAP thật hoặc đóng gói lại.
+- Kiểm tra lượt Dev bị lỗi và xác nhận Gmail từ chối thông tin IMAP trong cấu hình mẫu. `src/mail.js` diễn giải lỗi xác thực, `desktop/renderer.js` hiển thị nguyên nhân dưới nút tạo tài khoản và `src/signup.js` giữ loại tài khoản khi lưu lỗi. Đã xác nhận thông báo với máy chủ IMAP giả lập.
+- Khôi phục luồng tự tạo hộp thư Mail.tm và bỏ hoàn toàn cấu hình Gmail IMAP khỏi `config.json`, mã desktop và gói cài đặt. Đã tạo và đọc một hộp thư thử qua API rồi dọn hộp thư đó. Đã thử đọc thư xác nhận giả lập và hủy chờ. Chưa gửi đăng ký Rithmic thật.

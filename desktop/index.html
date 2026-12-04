@@ -20,6 +20,7 @@
       </nav>
       <footer class="developer-credit">
         Developed by <a href="https://t.me/phandinhvang" target="_blank" rel="noopener noreferrer" data-role="developer-link">Phan Đình Vàng</a>
+        <br>Email tạm qua <a href="https://mail.tm/" target="_blank" rel="noopener noreferrer">Mail.tm</a>
       </footer>
     </aside>
     <main class="workspace">
@@ -101,35 +102,9 @@
         <div class="page-head"><h1 id="rithmic-clean-settings-title">Cài đặt license</h1></div>
         <form class="license-form" data-role="license-form">
           <div class="form-group">
-            <label for="rithmic-clean-server">Máy chủ license</label>
-            <input id="rithmic-clean-server" data-role="server" type="url" required name="licenseBase" placeholder="https://license.example.com">
-          </div>
-          <div class="form-group">
             <label for="rithmic-clean-key">License key</label>
             <input id="rithmic-clean-key" data-role="key" name="licenseKey" type="password" autocomplete="new-password">
           </div>
-          <details class="advanced">
-            <summary>IMAP và hồ sơ đăng ký Rithmic</summary>
-            <fieldset>
-              <legend>Hộp thư IMAP</legend>
-              <label>Máy chủ IMAP<input name="imapHost" placeholder="imap.gmail.com"></label>
-              <label>Cổng TLS<input name="imapPort" type="number" min="1" max="65535"></label>
-              <label>Tên đăng nhập IMAP<input name="imapUser" autocomplete="username"></label>
-              <label>Mật khẩu ứng dụng IMAP<input name="imapPassword" type="password" autocomplete="new-password"></label>
-              <label>Địa chỉ đăng ký tùy chọn<input name="address" type="email" placeholder="Mặc định dùng email đăng nhập"></label>
-            </fieldset>
-            <fieldset>
-              <legend>Hồ sơ đăng ký</legend>
-              <label>Tên<input name="firstName"></label>
-              <label>Họ<input name="lastName"></label>
-              <label>Điện thoại<input name="phone" type="tel"></label>
-              <label>Địa chỉ<input name="street"></label>
-              <label>Thành phố<input name="city"></label>
-              <label>Tỉnh / Bang<input name="state"></label>
-              <label>Mã bưu chính<input name="zip"></label>
-              <label>Mã quốc gia<input name="country" maxlength="2" minlength="2" pattern="[A-Za-z]{2}"></label>
-            </fieldset>
-          </details>
           <div class="actions">
             <button type="submit" class="primary">Lưu cài đặt</button>
             <button type="button" data-role="check">Kiểm tra key đã lưu</button>

@@ -6,12 +6,17 @@ import { runRegistration, save } from "../src/signup.js";
 import { checkLicense } from "../src/license-check.js";
 import { machineId } from "../src/license.js";
 import { createSettings, readJson } from "./settings.js";
+import manifest from "../package.json" with { type: "json" };
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const indexFile = path.join(root, "index.html");
+const registrationConfigFile = path.join(root, "..", "config.json");
 const indexUrl = pathToFileURL(indexFile).href;
 const appIcon = path.join(root, "icon.png");
-const developerUrl = "https://t.me/phandinhvang";
+const externalLinks = new Set(["https://t.me/phandinhvang", "https://mail.tm/"]);
+const licenseServer = app.isPackaged
+  ? manifest.licenseServer
+  : process.env.LICENSE_SERVER_URL || "http://127.0.0.1:8787";
 let running = false;
 let controller;
 let manualType;
@@ -63,8 +68,8 @@ function createWindow() {
   });
 
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (url === developerUrl) {
-      void shell.openExternal(url).catch((error) => console.error("Không mở được liên kết Telegram:", error.message));
+    if (externalLinks.has(url)) {
+      void shell.openExternal(url).catch((error) => console.error("Không mở được liên kết:", error.message));
     }
     return { action: "deny" };
   });
@@ -100,7 +105,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     if (!app.isPackaged) app.dock?.setIcon(appIcon);
     const directory = app.getPath("userData");
-    const settings = createSettings(directory, safeStorage);
+    const settings = createSettings(directory, safeStorage, licenseServer);
     const readAccounts = () => readJson(path.join(directory, "accounts.json"), []);
 
     function handle(channel, action) {
@@ -147,7 +152,9 @@ if (!app.requestSingleInstanceLock()) {
           manualType = type;
           return { external: true };
         }
-        const cfg = await settings.registrationConfig();
+        const license = await settings.licenseConfig();
+        const { profile = {}, country, state, mailTimeoutMs } = await readJson(registrationConfigFile, {});
+        const cfg = { license, profile, country, state: state ?? profile.state, mailTimeoutMs };
         const results = await runRegistration(cfg, { count: 1, dir: directory, accountType: type, signal }, () => {});
         const result = results[0];
         return { email: result.email, status: result.status, type };

@@ -121,6 +121,8 @@ async function complete(result) {
   if (result.status === "confirmed" && Number(quantity.value) > 1) {
     quantity.value = Number(quantity.value) - 1;
     feedback(at("run-help"), "Bấm Tạo tài khoản để bắt đầu lượt tiếp theo.");
+  } else if (result.status.startsWith("error: ")) {
+    feedback(at("run-help"), result.status.slice("error: ".length), "error");
   } else {
     feedback(at("run-help"), "");
   }
@@ -186,14 +188,10 @@ manual.addEventListener("submit", async (event) => {
   }
 });
 
-function showSettings(fields) {
-  for (const input of configForm.querySelectorAll("input")) {
-    if (input.type !== "password") input.value = fields[input.name] ?? "";
-    else {
-      input.value = "";
-      input.placeholder = fields[input.name + "Set"] ? "Đã lưu · để trống nếu giữ nguyên" : "";
-    }
-  }
+function showSettings({ licenseKeySet }) {
+  const input = configForm.elements.licenseKey;
+  input.value = "";
+  input.placeholder = licenseKeySet ? "Đã lưu · để trống nếu giữ nguyên" : "";
 }
 
 configForm.addEventListener("submit", async (event) => {

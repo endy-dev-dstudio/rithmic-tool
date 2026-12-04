@@ -1,7 +1,9 @@
 import { machineId } from "./license.js";
 
 export function licenseUrl(cfg = {}) {
-  const server = new URL(process.env.LICENSE_SERVER_URL || cfg.base || "https://license.example.invalid");
+  const override = cfg.fixed ? undefined : process.env.LICENSE_SERVER_URL;
+  const server = URL.parse(override || cfg.base || "https://license.example.invalid");
+  if (!server) throw new Error("Địa chỉ máy chủ license không hợp lệ.");
   const local = ["127.0.0.1", "localhost", "[::1]"].includes(server.hostname);
   const secure = server.protocol === "https:" || (local && server.protocol === "http:");
   if (!secure || server.username || server.password || server.search || server.hash || server.hostname === "license.example.invalid") {
@@ -11,7 +13,7 @@ export function licenseUrl(cfg = {}) {
 }
 
 export async function checkLicense(cfg = {}, signal) {
-  const key = process.env.LICENSE_KEY || cfg.key;
+  const key = cfg.fixed ? cfg.key : process.env.LICENSE_KEY || cfg.key;
   if (!key) throw new Error("Chưa nhập license key trong license.key hoặc LICENSE_KEY.");
   const timeout = AbortSignal.timeout(10_000);
   const response = await fetch(`${licenseUrl(cfg)}/license/check`, {

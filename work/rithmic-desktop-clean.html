@@ -1,0 +1,306 @@
+<section id="rithmic-clean" aria-label="Thiết kế desktop Rithmic Tool">
+  <style>
+    #rithmic-clean {
+      color-scheme: light dark;
+      --window: light-dark(#fff,#1c1d20);
+      --rail: light-dark(#f3f4f6,#24262a);
+      --soft: light-dark(#f6f7f8,#292b30);
+      --ink: light-dark(#1a2029,#f0f2f6);
+      --quiet: light-dark(#626976,#aeb5bf);
+      --line: light-dark(#e5e8ec,#3a3d43);
+      --blue: light-dark(#075dcc,#91bbff);
+      --active: light-dark(#e2ecfa,#273b57);
+      --action: light-dark(#0861d5,#76a9f9);
+      --action-ink: light-dark(#fff,#101e34);
+      --ok: light-dark(#187043,#91dbad);
+      --error: light-dark(#a62e2e,#f3a5a5);
+      border: 1px solid var(--line); border-radius: 15px; overflow: hidden;
+      background: var(--window); color: var(--ink);
+      font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    }
+    #rithmic-clean * { box-sizing: border-box; }
+    #rithmic-clean [hidden] { display: none !important; }
+    #rithmic-clean :is(h2,h3,p,ol,dl,dd) { margin: 0; color: inherit; }
+    #rithmic-clean h2 { font-size: 24px; font-weight: 680; letter-spacing: -.035em; line-height: 1.2; }
+    #rithmic-clean h3 { font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+    #rithmic-clean .small { font-size: 12px; color: var(--quiet); }
+    #rithmic-clean .window-bar {
+      background: var(--rail); border-bottom: 1px solid var(--line);
+      min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 8px 18px;
+    }
+    #rithmic-clean .mark {
+      display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px;
+      background: var(--active); color: var(--blue); font-weight: 720;
+    }
+    #rithmic-clean .window-title { font-weight: 650; }
+    #rithmic-clean .layout { display: grid; grid-template-columns: 184px minmax(0,1fr); }
+    #rithmic-clean .sidebar {
+      background: var(--rail); border-right: 1px solid var(--line); padding: 20px 10px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    #rithmic-clean .sidebar-menu {
+      display: grid; align-content: start; gap: 3px;
+    }
+    #rithmic-clean .developer-credit {
+      margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line);
+      font-size: 11px; color: var(--quiet); white-space: nowrap;
+    }
+    #rithmic-clean .developer-credit a { color: var(--blue); text-underline-offset: 2px; }
+    #rithmic-clean .developer-credit [role="status"] { display: block; margin-top: 4px; white-space: normal; }
+    #rithmic-clean .workspace { padding: 26px clamp(15px,3.8vw,34px) 29px; min-width: 0; min-height: 430px; }
+    #rithmic-clean .page-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+    #rithmic-clean button, #rithmic-clean input, #rithmic-clean select {
+      font: inherit; color: var(--ink); min-height: 34px; border: 1px solid var(--line); border-radius: 7px; background: var(--window);
+    }
+    #rithmic-clean button { padding: 4px 11px; cursor: pointer; white-space: nowrap; }
+    #rithmic-clean button:hover:not(:disabled) { background: var(--soft); }
+    #rithmic-clean button:active:not(:disabled) { transform: scale(.98); }
+    #rithmic-clean button:disabled { opacity: .5; cursor: default; }
+    #rithmic-clean :is(button,input,select,a):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    #rithmic-clean input, #rithmic-clean select { padding: 5px 9px; min-width: 0; max-width: 100%; }
+    #rithmic-clean .nav {
+      min-height: 37px; border-color: transparent; background: transparent;
+      text-align: left; display: flex; align-items: center; gap: 8px;
+    }
+    #rithmic-clean .nav[aria-current="page"] { background: var(--active); color: var(--blue); font-weight: 630; }
+    #rithmic-clean .nav i { display: inline-flex; }
+    #rithmic-clean .primary, #rithmic-clean .primary:hover:not(:disabled) {
+      background: var(--action); border-color: var(--action); color: var(--action-ink); font-weight: 640;
+    }
+    #rithmic-clean .status { color: var(--quiet); display: inline-flex; align-items: center; gap: 6px; }
+    #rithmic-clean .status::before { content: ""; height: 7px; width: 7px; border-radius: 50%; background: currentColor; }
+    #rithmic-clean [data-tone="ok"] { color: var(--ok); }
+    #rithmic-clean [data-tone="error"] { color: var(--error); }
+    #rithmic-clean .form-group { display: grid; gap: 6px; min-width: 0; }
+    #rithmic-clean .form-group label { font-size: 12px; font-weight: 620; color: var(--quiet); }
+    #rithmic-clean .run-controls {
+      display: flex; align-items: end; flex-wrap: wrap; gap: 13px 16px;
+      padding: 13px 14px; border-radius: 10px; background: var(--soft);
+    }
+    #rithmic-clean .amount { width: 74px; }
+    #rithmic-clean .actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+    #rithmic-clean .run-actions { margin-inline-start: auto; justify-content: flex-end; }
+    #rithmic-clean .results { margin-top: 22px; }
+    #rithmic-clean .results-heading {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding-bottom: 9px; border-bottom: 1px solid var(--line);
+    }
+    #rithmic-clean .result-record { padding-top: 11px; overflow-wrap: anywhere; }
+    #rithmic-clean .result-record .account-email { font-size: 15px; font-weight: 620; }
+    #rithmic-clean .record-rows { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 7px 13px; margin-top: 9px; }
+    #rithmic-clean .record-rows dt { color: var(--quiet); }
+    #rithmic-clean .record-rows dd { min-width: 0; overflow-wrap: anywhere; }
+    #rithmic-clean .history-controls { display: flex; justify-content: space-between; align-items: end; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    #rithmic-clean table { text-align: left; border-collapse: collapse; width: 100%; font-size: 13px; }
+    #rithmic-clean th, #rithmic-clean td { padding: 9px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    #rithmic-clean th { color: var(--quiet); font-size: 12px; font-weight: 650; }
+    #rithmic-clean th:first-child, #rithmic-clean td:first-child { padding-left: 0; }
+    #rithmic-clean .time { font-variant-numeric: tabular-nums; }
+    #rithmic-clean .license-form { display: grid; gap: 13px; max-width: 470px; }
+    #rithmic-clean .settings-row { border-top: 1px solid var(--line); padding-top: 13px; margin-top: 15px; }
+    #rithmic-clean .feedback { font-size: 13px; }
+    @media (max-width: 690px) {
+      #rithmic-clean .layout { grid-template-columns: 1fr; }
+      #rithmic-clean .sidebar { gap: 7px; padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+      #rithmic-clean .sidebar-menu { display: flex; flex-wrap: wrap; }
+    }
+    @media (max-width: 480px) {
+      #rithmic-clean .run-actions { flex-basis: 100%; }
+      #rithmic-clean th, #rithmic-clean td { padding-inline: 4px; }
+    }
+    @media (prefers-reduced-motion: reduce) { #rithmic-clean button:active:not(:disabled) { transform: none; } }
+  </style>
+  <header class="window-bar"><span class="mark" aria-hidden="true">R</span><span class="window-title">Rithmic Tool</span><span class="small">Bản xem trước</span></header>
+  <div class="layout">
+    <aside class="sidebar">
+      <nav class="sidebar-menu" aria-label="Menu ứng dụng">
+        <button type="button" class="nav" data-screen="create" aria-current="page"><i data-lucide="square-plus" aria-hidden="true"></i>Tạo tài khoản</button>
+        <button type="button" class="nav" data-screen="history"><i data-lucide="history" aria-hidden="true"></i>Lịch sử</button>
+        <button type="button" class="nav" data-screen="settings"><i data-lucide="settings" aria-hidden="true"></i>Cài đặt</button>
+      </nav>
+      <footer class="developer-credit">
+        Developed by <a href="#rithmic-clean" data-role="developer-link">Phan Đình Vàng</a>
+        <span data-role="developer-feedback" role="status" hidden>Chưa gắn địa chỉ liên kết.</span>
+      </footer>
+    </aside>
+    <div class="workspace">
+      <section data-page="create" aria-labelledby="rithmic-clean-create-title">
+        <div class="page-head">
+          <h2 id="rithmic-clean-create-title">Tạo tài khoản</h2>
+        </div>
+        <div class="run-controls">
+          <div class="form-group">
+            <label for="rithmic-clean-count">Số lượng</label>
+            <input class="amount" id="rithmic-clean-count" data-role="quantity" type="number" min="1" max="20" value="1" required>
+          </div>
+          <div class="form-group">
+            <label for="rithmic-clean-type">Loại tài khoản</label>
+            <select id="rithmic-clean-type" data-role="type"><option value="finamark">Finamark (14 ngày)</option><option value="amp">AMPGlobal (30 ngày)</option></select>
+          </div>
+          <div class="actions run-actions">
+            <button type="button" class="primary" data-role="start">Tạo tài khoản</button>
+            <button type="button" data-role="stop" disabled>Dừng</button>
+            <button type="button" data-role="confirm" hidden>Mô phỏng xác minh xong</button>
+          </div>
+        </div>
+        <section class="results" aria-labelledby="rithmic-clean-results-title">
+          <div class="results-heading">
+            <h3 id="rithmic-clean-results-title">Kết quả gần nhất</h3>
+            <button type="button" data-role="open-history">Xem lịch sử</button>
+          </div>
+          <div class="result-record">
+            <p class="account-email" data-role="result-email">mau01@example.com</p>
+            <dl class="record-rows">
+              <dt>Loại</dt><dd data-role="result-type">Finamark (14 ngày)</dd>
+              <dt>Mật khẩu</dt><dd data-role="result-password" aria-label="Mật khẩu đã che">••••••••</dd>
+              <dt>Trạng thái</dt><dd class="status" data-role="result-status" data-tone="ok" role="status">Thành công</dd>
+            </dl>
+          </div>
+        </section>
+      </section>
+      <section data-page="history" aria-labelledby="rithmic-clean-history-title" hidden>
+        <div class="page-head"><h2 id="rithmic-clean-history-title">Lịch sử tài khoản</h2></div>
+        <div class="history-controls">
+          <div class="form-group">
+            <label for="rithmic-clean-filter">Loại tài khoản</label>
+            <select id="rithmic-clean-filter" data-role="filter"><option value="">Tất cả</option><option value="finamark">Finamark (14 ngày)</option><option value="amp">AMPGlobal (30 ngày)</option></select>
+          </div>
+          <span class="small" data-role="history-count" role="status"></span>
+        </div>
+        <table aria-label="Lịch sử tài khoản">
+          <thead><tr><th>Email</th><th>Loại</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
+          <tbody data-role="rows"></tbody>
+        </table>
+      </section>
+      <section data-page="settings" aria-labelledby="rithmic-clean-settings-title" hidden>
+        <div class="page-head"><h2 id="rithmic-clean-settings-title">Cài đặt license</h2></div>
+        <form class="license-form" data-role="license-form">
+          <div class="form-group">
+            <label for="rithmic-clean-server">Máy chủ license</label>
+            <input id="rithmic-clean-server" data-role="server" type="url" required value="https://license.example.com">
+          </div>
+          <div class="form-group">
+            <label for="rithmic-clean-key">License key</label>
+            <input id="rithmic-clean-key" data-role="key" type="password" autocomplete="off" required placeholder="Dùng DEMO-1234 để thử">
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary">Lưu cài đặt</button>
+            <button type="button" data-role="check">Kiểm tra key</button>
+          </div>
+          <p class="feedback" data-role="license-feedback" role="status"></p>
+        </form>
+        <div class="settings-row"><p class="small">Mã thiết bị</p><code>DEMO-82C4</code></div>
+      </section>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const root = document.getElementById("rithmic-clean");
+      const at = (role) => root.querySelector('[data-role="' + role + '"]');
+      const types = { finamark: "Finamark (14 ngày)", amp: "AMPGlobal (30 ngày)" };
+      const records = [
+        { email: "mau01@example.com", type: "finamark", time: "04/12 · 14:30" },
+        { email: "mau02@example.com", type: "amp", time: "03/12 · 09:18" }
+      ];
+      let nextId = 3;
+      let running = false;
+      const nav = Array.from(root.querySelectorAll("[data-screen]"));
+      const select = at("type");
+      const quantity = at("quantity");
+      const resultEmail = at("result-email");
+      const resultType = at("result-type");
+      const historyBody = at("rows");
+      at("developer-link").addEventListener("click", (event) => {
+        event.preventDefault();
+        at("developer-feedback").hidden = false;
+      });
+
+      function showHistory() {
+        const type = at("filter").value;
+        const matches = records.filter((record) => !type || record.type === type);
+        at("history-count").textContent = matches.length + " tài khoản";
+        historyBody.replaceChildren();
+        for (const record of matches) {
+          const row = historyBody.insertRow();
+          for (const value of [record.email, types[record.type], "Thành công", record.time]) {
+            row.insertCell().textContent = value;
+          }
+          row.cells[2].dataset.tone = "ok";
+          row.cells[3].className = "time";
+        }
+        if (!matches.length) {
+          const cell = historyBody.insertRow().insertCell();
+          cell.colSpan = 4;
+          cell.textContent = "Chưa có tài khoản thuộc loại này.";
+        }
+      }
+      function navigate(name) {
+        for (const item of nav) {
+          const chosen = item.dataset.screen === name;
+          if (chosen) item.setAttribute("aria-current", "page");
+          else item.removeAttribute("aria-current");
+          root.querySelector('[data-page="' + item.dataset.screen + '"]').hidden = !chosen;
+        }
+        if (name === "history") showHistory();
+      }
+      for (const item of nav) item.addEventListener("click", () => navigate(item.dataset.screen));
+      at("open-history").addEventListener("click", () => navigate("history"));
+      at("filter").addEventListener("change", showHistory);
+
+      function setRun(active) {
+        running = active;
+        at("start").disabled = select.disabled = quantity.disabled = active;
+        at("stop").disabled = !active;
+        at("confirm").hidden = !active;
+      }
+      function showResult(record) {
+        const ok = Boolean(record);
+        at("result-status").textContent = ok ? "Thành công" : "Thất bại";
+        at("result-status").dataset.tone = ok ? "ok" : "error";
+        resultEmail.textContent = record?.email ?? "—";
+        resultType.textContent = types[record?.type ?? select.value];
+        const password = at("result-password");
+        password.textContent = ok ? "••••••••" : "—";
+        password.setAttribute("aria-label", ok ? "Mật khẩu đã che" : "Không có mật khẩu");
+      }
+      at("start").addEventListener("click", () => {
+        if (running || !quantity.reportValidity()) return;
+        setRun(true);
+      });
+      at("stop").addEventListener("click", () => {
+        showResult(null);
+        setRun(false);
+      });
+      at("confirm").addEventListener("click", () => {
+        const timestamp = new Intl.DateTimeFormat("vi-VN", {
+          day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+        }).format(new Date());
+        const count = Number(quantity.value);
+        for (let index = 0; index < count; index++) {
+          records.unshift({ email: "mau" + String(nextId++).padStart(2, "0") + "@example.com", type: select.value, time: timestamp });
+        }
+        showResult(records[0]);
+        setRun(false);
+        showHistory();
+      });
+
+      const form = at("license-form");
+      const feedback = at("license-feedback");
+      function checkLicense(save) {
+        if (!form.reportValidity()) return;
+        const server = new URL(at("server").value);
+        if (server.protocol !== "https:" || at("key").value.trim() !== "DEMO-1234") {
+          feedback.textContent = "Dùng địa chỉ HTTPS và key mẫu DEMO-1234.";
+          feedback.dataset.tone = "error";
+          return;
+        }
+        feedback.textContent = save ? "Đã lưu cấu hình mẫu cho phiên xem trước." : "Key mẫu hợp lệ.";
+        feedback.dataset.tone = "ok";
+        if (save) at("key").value = "";
+      }
+      at("check").addEventListener("click", () => checkLicense(false));
+      form.addEventListener("submit", (event) => { event.preventDefault(); checkLicense(true); });
+      showHistory();
+    })();
+  </script>
+</section>
