@@ -2,7 +2,7 @@
 /**
  * Rithmic 14-day trial auto signup
  * ------------------------------------------------------------------
- * Flow: mở form -> điền hồ sơ -> giải captcha ảnh -> submit -> chờ mail
+ * Flow: mở form -> điền hồ sơ -> khách tự xác minh và gửi form -> chờ mail
  *       -> mở link xác nhận (nếu có) -> lưu email + mật khẩu vào accounts.*
  */
 import fs from "node:fs/promises";
@@ -10,9 +10,8 @@ import crypto from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { launch, findChrome } from "./browser.js";
-import { solveCaptchaDetailed, fillCaptcha, refreshCaptcha, disposeWorker, detectCaptchaKind, ocrBuffer, CONF } from "./captcha.js";
 import { machineId } from "./license.js";
-import { remoteConfigured, solveRemote } from "./captcha-remote.js";
+import { checkLicense, licenseUrl } from "./license-check.js";
 import { createMailbox, waitForMail } from "./mail.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -194,29 +193,6 @@ export async function fillForm(page, cfg, creds, log) {
 
 /* ------------------------------- submit ------------------------------ */
 
-async function submit(page, log = () => {}) {
-  const info = await page.evaluate(() => {
-    const btn = [...document.querySelectorAll("button")].find((b) => /sign\s*up|14-day|trial/i.test(b.innerText || ""));
-    if (!btn) return null;
-    btn.scrollIntoView({ block: "center" });
-    const r = btn.getBoundingClientRect();
-    return { text: (btn.innerText || "").trim().slice(0, 60), disabled: btn.disabled, cls: btn.className, box: [r.x, r.y, r.width, r.height] };
-  });
-  if (!info) throw new Error("không tìm thấy nút đăng ký");
-  log(`  nút: "${info.text}" disabled=${info.disabled} box=${info.box.map(Math.round).join(",")}`);
-
-  // click thật bằng chuột (GWT đôi khi bỏ qua .click() của JS)
-  const btn = await page.evaluateHandle(() =>
-    [...document.querySelectorAll("button")].find((b) => /sign\s*up|14-day|trial/i.test(b.innerText || ""))
-  );
-  const el = btn.asElement();
-  if (el) {
-    await el.click().catch(async () => {
-      await page.mouse.click(info.box[0] + info.box[2] / 2, info.box[1] + info.box[3] / 2);
-    });
-  }
-}
-
 const bodyText = (page) =>
   page.evaluate(() => (document.body.innerText || "").replace(/\s+/g, " ").trim().slice(0, 5000));
 
@@ -328,79 +304,30 @@ async function runOne(cfg, log, opts) {
 
     log(`→ email: ${email}  |  pass: ${creds.password}`);
 
-    ({ browser, page } = await launch({
-      ...cfg.browser,
-      // --headed thắng --hidden: người dùng muốn xem thì phải thấy
-      hidden: !opts.headed && (opts.hidden || cfg.browser?.hidden),
-      headless: opts.headed ? false : cfg.browser?.headless,
-    }));
-    // cấu hình dùng chung cho mọi lần giải captcha
-    const capOpts = { length: 5, pattern: /^[a-z0-9]{5}$/, remote: cfg.remote, ocr: cfg.ocr };
+    ({ browser, page } = await launch({ ...cfg.browser, hidden: false, headless: false }));
     const startedAt = Date.now();
-
-    page.on("request", (r) => {
-      if (r.method() !== "GET") log(`  → ${r.method()} ${r.url().slice(0, 120)}`);
-    });
-    page.on("response", (r) => {
-      if (r.request().method() !== "GET") log(`  ← ${r.status()} ${r.url().slice(0, 120)}`);
-    });
 
     await page.goto(SIGNUP_URL, { waitUntil: "networkidle2", timeout: 90000 });
     await sleep(4000 + Math.floor(Math.random() * 2000));
-
-    const kind = await detectCaptchaKind(page);
-    log(`  captcha kiểu: ${kind}`);
-    if (kind !== "image") {
-      log("⚠ trang dùng reCAPTCHA/hCaptcha/Turnstile — OCR không dùng được, cần CAPTCHA_API_KEY (xem README)");
-      return { email, password: creds.password, status: "token-captcha-required" };
-    }
 
     await fillForm(page, cfg, creds, log);
 
     if (opts.dryRun) {
       const shot = path.resolve("debug");
       await fs.mkdir(shot, { recursive: true });
-      const cap = await solveCaptchaDetailed(page, capOpts);
-      const snapshot = await page.evaluate(() =>
-        [...document.querySelectorAll("[data-zk-idx]")].map((e) => ({
-          i: e.getAttribute("data-zk-idx"),
-          tag: e.tagName,
-          val: (e.value || "").slice(0, 40),
-        }))
-      );
-      log("  field sau khi điền: " + JSON.stringify(snapshot));
       await page.screenshot({ path: path.join(shot, "dry-run.png"), fullPage: true });
-      log(`  DRY-RUN: captcha đọc được = ${cap.text} (conf ${cap.confidence}) — không submit`);
-      return { email, password: creds.password, status: "dry-run", captcha: cap.text };
+      log("  DRY-RUN: đã điền form.");
+      return { email, password: creds.password, status: "dry-run" };
     }
 
-    const maxAttempts = cfg.maxSubmitAttempts || 6;
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      const cap = await solveCaptchaDetailed(page, { ...capOpts, maxAttempts: 3 });
-      if (!cap.text || !cap.ok) {
-        log(`  [${attempt}] captcha chưa đọc chắc (${cap.text || "?"} conf ${cap.confidence}) -> refresh`);
-        await refreshCaptcha(page);
-        await sleep(700);
-        continue;
-      }
-
-      log(`  [${attempt}] captcha = ${cap.text} (conf ${cap.confidence}, ${cap.votes} phiếu)`);
-      await fillCaptcha(page, cap.text);
-      const before = await page.evaluate(() => {
-        const im = [...document.querySelectorAll("img")].find((i) => (i.currentSrc || i.src || "").startsWith("data:image") && i.height > 20);
-        return im ? im.src.slice(-60) + "|" + im.height : null;
-      });
-      await submit(page);
-      await sleep(3500);
-
-      const text = await bodyText(page);
+    const originalText = await bodyText(page);
+    log("→ Hoàn thành xác minh trên trang Rithmic và tự bấm đăng ký trong cửa sổ trình duyệt.");
+    const deadline = Date.now() + 300_000;
+    while (Date.now() < deadline && !page.isClosed()) {
+      await sleep(1000);
+      const text = await bodyText(page).catch(() => "");
+      if (!text || text === originalText) continue;
       const verdict = classifyOutcome(text);
-      const after = await page.evaluate(() => {
-        const im = [...document.querySelectorAll("img")].find((i) => (i.currentSrc || i.src || "").startsWith("data:image") && i.height > 20);
-        return im ? im.src.slice(-60) + "|" + im.height : null;
-      });
-      log(`  [${attempt}] ảnh captcha ${before === after ? "KHÔNG đổi" : "đã đổi"} | trang: ${text.slice(0, 220)}`);
-
       if (verdict === "success") {
         log("  ✓ form đã gửi thành công, đi tiếp các trang thoả thuận...");
         await advanceAgreement(page, log);
@@ -438,23 +365,11 @@ async function runOne(cfg, log, opts) {
         };
       }
 
-      if (verdict === "email_used") {
-        log("  ✗ email đã được dùng — đổi email/domain khác");
-        return { email, password: creds.password, status: "email-used" };
-      }
-
-      log(`  [${attempt}] chưa qua (${verdict}) — captcha mới, thử lại`);
-      await refreshCaptcha(page);
-      await sleep(800);
-      // một số lần sai GWT reset form -> điền lại nếu ô trống
-      const emailEl = await handle(page, "email");
-      const val = emailEl ? await emailEl.evaluate((e) => e.value) : "x";
-      if (!val) await fillForm(page, cfg, creds, log);
+      if (verdict === "email_used") return { email, password: creds.password, status: "email-used" };
     }
 
-    await fs.mkdir("debug", { recursive: true });
-    await page.screenshot({ path: `debug/fail-${Date.now()}.png`, fullPage: true });
-    return { email, password: creds.password, status: "failed" };
+    log("  ✗ Hết thời gian xác minh hoặc cửa sổ đăng ký đã đóng.");
+    return { email, password: creds.password, status: "verification-timeout" };
   } finally {
     await page?.close().catch(() => {});
     await browser?.close().catch(() => {});
@@ -493,110 +408,30 @@ async function save(results, dir = ".") {
 
 /* ------------------------------ self test ---------------------------- */
 
-const APP_DIR = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
-const ROOT_DIR = path.resolve(APP_DIR, "..");
-
-/** Ảnh mẫu để tự kiểm tra: ưu tiên file khách truyền vào, rồi ảnh đi kèm */
-async function pickSelftestImage(explicit) {
-  const tries = explicit
-    ? [explicit]
-    : [
-        path.join(path.dirname(process.execPath), "selftest-captcha.png"),
-        path.join(ROOT_DIR, "assets", "selftest-captcha.png"),
-        path.join(process.cwd(), "selftest-captcha.png"),
-      ];
-  for (const p of tries) {
-    try {
-      const buf = await fs.readFile(p);
-      if (buf.length) return { buf, path: p };
-    } catch {}
-  }
-  return null;
-}
-
-/**
- * --selftest: kiểm tra máy đã đủ điều kiện chạy chưa (Chrome, OCR, server, license).
- * Không mở trình duyệt, không đăng ký gì -> an toàn để chạy thử.
- */
 async function selftest(opts) {
-  const explicit = typeof opts.selftest === "string" ? opts.selftest : null;
-  console.log("===== KIỂM TRA MÁY =====");
-
-  try {
-    console.log(`Chrome       : OK — ${findChrome()}`);
-  } catch (e) {
-    console.log(`Chrome       : LỖI — ${String(e.message).split("\n")[0]}`);
-  }
-
   console.log(`Machine ID   : ${machineId()}`);
-
-  let cfgRemote = null;
   try {
-    const cfg = JSON.parse(await fs.readFile(opts.config, "utf8"));
-    cfgRemote = cfg.remote || null;
-    if (remoteConfigured(cfgRemote)) {
-      const base = String(cfgRemote.base || "").replace(/\/+$/, "");
-      try {
-        const r = await fetch(`${base}/health`, { signal: AbortSignal.timeout(8000) });
-        console.log(`Server       : ${r.ok ? "OK" : "LỖI"} — ${base}/health → HTTP ${r.status}`);
-      } catch (e) {
-        console.log(`Server       : KHÔNG KẾT NỐI ĐƯỢC — ${base} (${e.message})`);
-      }
-    } else {
-      console.log("Server       : tắt — đang giải captcha local");
-    }
-  } catch {
-    console.log(`Config       : không đọc được ${opts.config} (bỏ qua phần server)`);
+    console.log(`Chrome       : ${findChrome()}`);
+  } catch (error) {
+    console.log(`Chrome       : ${error.message}`);
   }
-
-  // Nếu bật server: thử giải thật 1 ảnh qua server (kiểm tra cả key + license)
-  let remoteCfg = null;
-  try {
-    const cfg = JSON.parse(await fs.readFile(opts.config, "utf8"));
-    remoteCfg = remoteConfigured(cfg.remote) ? cfg.remote : null;
-  } catch {}
-
-  const img = await pickSelftestImage(explicit);
-  if (remoteCfg && img) {
-    const t = Date.now();
-    try {
-      const r = await solveRemote(img.buf, { ...remoteCfg, length: 5 });
-      console.log(`Server solve  : OK — ${JSON.stringify(r.text)}  conf=${r.confidence}  ${Date.now() - t}ms`);
-    } catch (e) {
-      console.log(`Server solve  : LỖI — ${e.message}`);
-    }
-  }
-
-  if (!img) {
-    console.log("OCR local    : bỏ qua — không tìm thấy ảnh mẫu (truyền đường dẫn: --selftest anh.png)");
-    return;
-  }
-
-  const t = Date.now();
-  const r = await ocrBuffer(img.buf, { ...CONF, ...(cfgRemote ? { remote: cfgRemote } : {}) });
-  console.log(
-    `OCR local    : ${r.text ? `"${r.text}"` : "(không đọc được)"}  conf=${r.confidence ?? 0}  ` +
-      `votes=${r.votes ?? 0}/${r.total ?? "?"}  ${Date.now() - t}ms  → ${r.ok ? "OK" : "THẤP (sẽ tự refresh khi chạy thật)"}`
-  );
-  console.log(`Ảnh test     : ${img.path}`);
-  console.log("===== XONG =====");
+  const cfg = JSON.parse(await fs.readFile(opts.config, "utf8"));
+  const response = await fetch(`${licenseUrl(cfg.license)}/health`, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error(`Máy chủ license phản hồi HTTP ${response.status}.`);
+  console.log("License server : OK");
 }
 
 /* --------------------------------- CLI ------------------------------- */
 
 function parseArgs(argv) {
-  const out = { config: "config.json", count: 1, headed: false, hidden: false, dryRun: false };
+  const out = { config: "config.json", count: 1, dryRun: false };
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--config") out.config = argv[++i];
     else if (a === "--count") out.count = Math.max(1, parseInt(argv[++i], 10) || 1);
-    else if (a === "--headed") out.headed = true;
-    else if (a === "--hidden") out.hidden = true;
     else if (a === "--dry-run") out.dryRun = true;
-    else if (a === "--selftest") {
-      const next = argv[i + 1];
-      out.selftest = next && !next.startsWith("-") ? argv[++i] : true;
-    } else if (a === "--help" || a === "-h") out.help = true;
+    else if (a === "--selftest") out.selftest = true;
+    else if (a === "--help" || a === "-h") out.help = true;
   }
   return out;
 }
@@ -605,21 +440,17 @@ async function main() {
   const opts = parseArgs(process.argv);
   if (opts.help) {
     console.log(`Cách dùng:
-  rithmic-tool [--count 1] [--headed] [--hidden] [--dry-run] [--config config.json]
-  rithmic-tool --selftest [anh-captcha.png]
+  rithmic-tool [--count 1] [--dry-run] [--config config.json]
+  rithmic-tool --selftest
 
-  --count N     tạo N tài khoản liên tiếp
-  --headed      hiện cửa sổ trình duyệt để xem nó làm việc
-  --hidden      chạy HEADED nhưng đẩy cửa sổ ra ngoài màn hình (không thấy gì,
-                nhưng trang vẫn thấy trình duyệt thật — tốt hơn headless khi bị captcha nặng)
-  --dry-run     chỉ điền form + giải captcha, KHÔNG bấm đăng ký
-  --selftest    kiểm tra máy: Chrome, OCR, server, license (không đăng ký gì)`);
+  --count N     mở N lượt đăng ký liên tiếp, mỗi lượt khách tự xác minh
+  --dry-run     chỉ điền form
+  --selftest    kiểm tra Chrome và máy chủ license`);
     return;
   }
 
   if (opts.selftest) {
     await selftest(opts);
-    await disposeWorker().catch(() => {});
     return;
   }
 
@@ -627,22 +458,39 @@ async function main() {
   const log = makeLog(true);
 
   const results = [];
-  for (let i = 1; i <= opts.count; i++) {
-    log(`════ tài khoản ${i}/${opts.count} ════`);
-    try {
-      const r = await runOne(cfg, log, opts);
-      r.createdAt = stamp();
-      results.push(r);
-      log(`  kết quả: ${r.status} | ${r.email} / ${r.password}`);
-    } catch (e) {
-      log(`  ✗ lỗi: ${e.message}`);
-      results.push({ email: "", password: "", status: "error: " + e.message, createdAt: stamp() });
-    }
-    if (i < opts.count) await sleep(5000);
-  }
+  const session = new AbortController();
+  let checking = false;
+  let heartbeat;
+  try {
+    for (let i = 1; i <= opts.count; i++) {
+      await checkLicense(cfg.license);
+      heartbeat ??= setInterval(async () => {
+        if (checking) return;
+        checking = true;
+        try {
+          await checkLicense(cfg.license, session.signal);
+        } catch (error) {
+          if (!session.signal.aborted) log(`  Kiểm tra phiên license: ${error.message}`);
+        } finally {
+          checking = false;
+        }
+      }, 300_000).unref();
 
-  await save(results);
-  await disposeWorker();
+      log(`════ tài khoản ${i}/${opts.count} ════`);
+      try {
+        const result = await runOne(cfg, log, opts);
+        results.push({ ...result, createdAt: stamp() });
+        log(`  kết quả: ${result.status} | ${result.email} / ${result.password}`);
+      } catch (error) {
+        log(`  ✗ lỗi: ${error.message}`);
+        results.push({ email: "", password: "", status: "error: " + error.message, createdAt: stamp() });
+      }
+    }
+  } finally {
+    clearInterval(heartbeat);
+    session.abort();
+    if (results.length) await save(results);
+  }
 
   console.log("\n===== TỔNG KẾT =====");
   for (const r of results) console.log(`${r.status.padEnd(10)} ${r.email}  ${r.password}`);
@@ -654,7 +502,6 @@ const IS_ENTRY = !!process.pkg || (process.argv[1] && import.meta.url === pathTo
 if (IS_ENTRY) {
   main().catch(async (e) => {
     console.error("LỖI:", e.message);
-    await disposeWorker().catch(() => {});
     process.exit(1);
   });
 }

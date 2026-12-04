@@ -4,8 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "server": "node server/captcha-service.js",
-    "make-key": "node server/make-key.js"
+    "server": "node server/license-service.js"
   },
   "dependencies": {
     "imapflow": "^2.12.2",

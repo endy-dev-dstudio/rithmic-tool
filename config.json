@@ -16,12 +16,9 @@
     "proxy": "",
     "userDataDir": ""
   },
-  "remote": {
-    "enabled": false,
-    "only": false,
-    "base": "https://captcha.tenmien-cua-ban.com",
-    "key": "ZK-XXXX-XXXX-XXXX",
-    "timeoutMs": 25000
+  "license": {
+    "base": "",
+    "key": ""
   },
   "mail": {
     "provider": "imap",
@@ -35,6 +32,5 @@
       "address": "yourmail+rit1@gmail.com"
     }
   },
-  "maxSubmitAttempts": 6,
   "mailTimeoutMs": 300000
 }

@@ -6,12 +6,13 @@
 - Giữ code dễ đọc và bám theo cách chia module hiện có. Dùng lại hàm phù hợp, đặt tên theo nhiệm vụ và giới hạn thay đổi trong phạm vi đã chốt.
 - Ghi đề xuất hoặc lỗi phát hiện được vào mục đang mở. Chỉ đưa quyết định vào mục đã chốt sau khi thống nhất với anh. Tránh lưu mật khẩu, token, license key hoặc dữ liệu tài khoản thật vào file này.
 - Giữ IMAP tự động làm luồng nhận thư xác nhận. Tool lấy cấu hình từ `config.json` và tự tìm thư trong `INBOX`.
+- Quản trị khách, key và hoạt động qua bot Telegram. Dữ liệu đăng ký và thông tin IMAP lưu trên máy khách. Yêu cầu OCR trên server được ghi riêng vì chưa triển khai.
 
 ## Hiện trạng đã rà soát
 
-- Tool Node.js tự động đăng ký tài khoản dùng thử Rithmic. `src/signup.js` điều phối CLI, trình duyệt, form, email xác nhận và ghi kết quả. `src/browser.js` mở trình duyệt, `src/mail.js` đọc thư qua IMAP, `src/captcha.js` xử lý ảnh và OCR, còn `src/captcha-remote.js` và `src/license.js` xử lý OCR từ xa và license.
+- `src/signup.js` mở form Rithmic, chờ người dùng xác minh và gửi form, đọc thư qua IMAP rồi lưu kết quả. Luồng này kiểm tra license qua `src/license-check.js` trước mỗi lượt và gửi tín hiệu mỗi 5 phút.
 - `config.json` chứa cấu hình đầu vào. `accounts.json` tích lũy kết quả và `accounts.csv` xuất kết quả vào thư mục chạy lệnh. Hai file được ghi cuối lượt chạy và có thể chứa mật khẩu dạng văn bản thường. Thư mục được bàn giao chưa có hai file này.
-- `server/keys.json` và `server/bindings.json` lưu cấu hình license và máy đã gắn key. Hai file hiện chưa có bản ghi. Cấu hình đi kèm đang tắt OCR từ xa.
+- `npm run server` chạy `server/license-service.js`. Bot Telegram và API kiểm tra license dùng chung kho `license-data.json`. Kho có thể nhập dữ liệu từ `server/keys.json` và `server/bindings.json` ở lần khởi tạo.
 - Rà soát tĩnh chưa thấy dấu hiệu mã độc rõ trong mã nguồn và phần mã ứng dụng nhúng đã kiểm tra. `rithmic-tool.exe` không có chữ ký số, mã nhúng đã được làm rối và thiếu script build để đối chiếu bản phát hành. Chưa chạy hoặc xác minh toàn bộ file thực thi.
 
 ## Phong cách code cần giữ
@@ -33,3 +34,8 @@
 
 - Tạo `MEMORY.md` và ghi lại kết quả rà soát mã nguồn, cách lưu dữ liệu và quy ước sửa code. Thay đổi duy nhất của lượt này là file memory. Đã kiểm tra nội dung file và không chạy tool.
 - Bỏ nhập link thủ công và các nguồn mail tạm trong `src/mail.js`, giữ cấu hình IMAP hiện có và dùng địa chỉ do module mail trả về trong `src/signup.js`. Chuyển thông tin đăng nhập vào `auth` của ImapFlow và đọc thư theo UID. Bổ sung các dependency đang được import, cập nhật hướng dẫn và kiểm tra CLI cùng luồng IMAP bằng dữ liệu giả lập. Chưa thử trên Gmail thật hoặc đóng gói lại `.exe`.
+
+### 2026-12-04
+
+- Thêm API license, kho dữ liệu và bot Telegram để cấp key, xem hoạt động, gia hạn, khóa, mở khóa, đổi máy và chỉnh mặc định. Bỏ gọi OCR khỏi luồng chạy app và dùng bước xác minh trên trang Rithmic. Máy chủ mặc định chạy API license. Các script OCR cũ nằm ngoài luồng chạy mới.
+- Kiểm tra API trên loopback và bot bằng Telegram giả lập. Chưa có bot token, admin ID hay đích deploy để kiểm tra bản chạy thật.
