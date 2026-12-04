@@ -5,13 +5,13 @@
 - Đọc file này trước khi sửa code. Ghi lại quyết định anh và em đã thống nhất, rồi cập nhật nhật ký sau mỗi thay đổi với file liên quan, hành vi thay đổi và kết quả kiểm tra.
 - Giữ code dễ đọc và bám theo cách chia module hiện có. Dùng lại hàm phù hợp, đặt tên theo nhiệm vụ và giới hạn thay đổi trong phạm vi đã chốt.
 - Ghi đề xuất hoặc lỗi phát hiện được vào mục đang mở. Chỉ đưa quyết định vào mục đã chốt sau khi thống nhất với anh. Tránh lưu mật khẩu, token, license key hoặc dữ liệu tài khoản thật vào file này.
-- Bản tiếp theo chuyển sang web. Phương án quản lý dự kiến dùng Supabase cho dữ liệu khách hàng và trạng thái hoạt động, với Telegram làm giao diện quản trị. Dữ liệu đăng ký Rithmic lưu phía khách.
-- Giữ mã đọc thư IMAP và bước xác minh trực tiếp trên trang Rithmic để tham chiếu khi thiết kế bản web. Cách tích hợp hộp thư cho bản web chưa chốt.
+- Khôi phục bản desktop để sử dụng. Luồng hiện tại dùng IMAP và khách xác minh trực tiếp trên trang Rithmic. Dữ liệu đăng ký Rithmic lưu phía khách.
+- Bản web và Supabase vẫn là phương án đã phác thảo. Cách tích hợp hộp thư cho bản web chưa chốt.
 
 ## Hiện trạng đã rà soát
 
 - `src/signup.js` là mã Node còn lại để mở form, chờ người dùng xác minh và gửi form, đọc thư qua IMAP rồi lưu kết quả cục bộ. Cấu hình nằm trong `config.json`. `accounts.json` và `accounts.csv` có thể chứa mật khẩu Rithmic dạng văn bản thường.
-- Mã desktop, hệ thống key cũ và các trình xử lý OCR cũ đã được dọn khỏi thư mục dự án. Chưa có ứng dụng web hoặc cơ sở dữ liệu Supabase của bản mới.
+- Mã desktop và bản build Mac Intel, Windows x64 đã được khôi phục. API license và bot Telegram đi kèm dùng kho JSON. Luồng desktop kiểm tra license qua API trước khi bắt đầu đăng ký. Các module giải CAPTCHA cũ vẫn đã được gỡ.
 - Rà soát tĩnh chưa thấy dấu hiệu mã độc rõ trong mã nguồn và phần mã ứng dụng nhúng đã kiểm tra. `rithmic-tool.exe` không có chữ ký số, mã nhúng đã được làm rối và thiếu script build để đối chiếu bản phát hành. Chưa chạy hoặc xác minh toàn bộ file thực thi.
 
 ## Phong cách code cần giữ
@@ -40,3 +40,4 @@
 - Kiểm tra API trên loopback và bot bằng Telegram giả lập. Chưa có bot token, admin ID hay đích deploy để kiểm tra bản chạy thật.
 - Thêm app Electron với các màn hình Đăng ký, Lịch sử và Cấu hình. Tách `runRegistration()` để GUI và CLI dùng chung kiểm tra license và lưu kết quả. Đóng gói Windows x64 và Mac Intel với danh sách file client riêng. Kiểm tra giao diện Electron và IPC trên máy Mac, cùng luồng nhập cấu hình và lịch sử bằng dữ liệu giả lập. Chưa chạy trên Windows thật hoặc gửi đăng ký Rithmic thật.
 - Chốt chuyển sang web. Đưa mã desktop chưa commit và bản build ra khỏi repo vào Thùng rác để có thể khôi phục. Xóa API license cũ, bot quản trị cũ, các file key và gắn máy mẫu rỗng, cùng các module OCR không còn được dùng. Giữ IMAP và mã tham chiếu xác minh thủ công. Kiểm tra source và lệnh kiểm tra Chrome cục bộ.
+- Khôi phục mã desktop và bản build từ bản sao trong Thùng rác, lấy lại API license và bot Telegram đi kèm từ Git. Kiểm tra source, bản Mac và API license cục bộ. Chưa deploy hoặc cập nhật GitHub.

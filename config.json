@@ -28,5 +28,9 @@
       "address": "yourmail+rit1@gmail.com"
     }
   },
-  "mailTimeoutMs": 300000
+  "mailTimeoutMs": 300000,
+  "license": {
+    "base": "",
+    "key": ""
+  }
 }

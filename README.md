@@ -1,14 +1,18 @@
 # Rithmic Tool
 
-Dự án đang chuyển sang web. Mã còn lại là phần mở form Rithmic, chờ người dùng trực tiếp xác minh, đọc thư xác nhận qua IMAP và lưu kết quả cục bộ.
+Ứng dụng desktop hỗ trợ điền form Rithmic, nhận thư xác nhận qua IMAP và lưu kết quả trên máy khách. Khách xác minh và gửi form trong cửa sổ Rithmic.
 
-Phần web và kho dữ liệu quản lý mới sẽ được triển khai riêng. Hướng đã thống nhất là dùng Supabase để quản lý khách hàng và trạng thái hoạt động. Xem [MEMORY.md](MEMORY.md) để theo dõi quyết định và nhật ký.
+## Chạy app desktop
 
-## Mã còn lại
+Mở **Rithmic Tool.app** trên Mac hoặc giải nén bản Windows và mở **Rithmic Tool.exe**. Vào **Cấu hình** để nhập địa chỉ server, license key, hộp thư IMAP và hồ sơ đăng ký. Xem kết quả trong **Lịch sử**.
 
-- `src/signup.js` điều phối luồng điền form, xác nhận và lưu kết quả.
-- `src/browser.js` mở Chrome hoặc Edge.
-- `src/mail.js` đọc thư xác nhận trong hộp thư IMAP.
-- `config.json` là cấu hình đầu vào cho mã Node hiện có.
+## Chạy và đóng gói từ mã nguồn
 
-Có thể kiểm tra mã cũ trên máy phát triển bằng `npm install` và `node src/signup.js --help`. Kết quả chạy vẫn ghi vào `accounts.json` và `accounts.csv` cục bộ.
+Dùng Node.js 22.12 trở lên. Chạy `npm install` rồi `npm run desktop`.
+
+- `npm run build:desktop -- win32 x64` đóng gói bản Windows x64.
+- `npm run build:desktop -- darwin x64` đóng gói bản Mac Intel. Dùng `darwin arm64` cho Mac Apple Silicon.
+
+Các bản đóng gói nằm trong `dist`. File `accounts.json` và `accounts.csv` nằm trong thư mục dữ liệu của ứng dụng và có thể chứa mật khẩu Rithmic dạng văn bản thường.
+
+[Xem hướng dẫn Windows](HUONG-DAN.md) và [hướng dẫn máy chủ license](HUONG-DAN-SERVER.md).

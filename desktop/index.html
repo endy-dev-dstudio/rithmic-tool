@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Rithmic Tool</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./renderer.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="monogram" aria-hidden="true">R</span><span>Rithmic Tool</span></div>
+    <nav aria-label="Điều hướng">
+      <button type="button" data-panel="registration" aria-current="page">Đăng ký</button>
+      <button type="button" data-panel="history">Lịch sử</button>
+      <button type="button" data-panel="settings">Cấu hình</button>
+    </nav>
+    <button type="button" class="folder" id="folder">Mở thư mục dữ liệu ↗</button>
+  </aside>
+
+  <main>
+    <section id="registration">
+      <header><h1>Đăng ký tài khoản</h1><p>Chuẩn bị hồ sơ và theo dõi xác nhận qua IMAP.</p></header>
+      <div class="run-card">
+        <div>
+          <h2 id="run-title">Bắt đầu đăng ký</h2>
+          <p>App mở cửa sổ Rithmic. Anh hoàn thành xác minh và bấm đăng ký tại đó.</p>
+        </div>
+        <button type="button" class="primary" id="start" disabled>Bắt đầu <span aria-hidden="true">↗</span></button>
+      </div>
+      <div class="activity">
+        <div class="section-header"><h2>Hoạt động</h2><span id="status" class="status" aria-live="polite">Chưa chạy</span></div>
+        <ol id="progress"><li class="empty">Tiến trình sẽ xuất hiện khi bắt đầu.</li></ol>
+      </div>
+    </section>
+
+    <section id="history" hidden>
+      <header><h1>Lịch sử đăng ký</h1><p>Kết quả đã lưu trên máy này.</p></header>
+      <div class="table-card">
+        <table aria-label="Kết quả đăng ký">
+          <thead><tr><th>Email</th><th>Trạng thái</th><th>Thời gian</th><th><span class="visually-hidden">Thao tác</span></th></tr></thead>
+          <tbody id="accounts"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="settings" hidden>
+      <header><h1>Cấu hình</h1><p>Thiết lập giấy phép, hộp thư và hồ sơ đăng ký.</p></header>
+      <form id="configuration">
+        <fieldset>
+          <legend>License</legend>
+          <label>Địa chỉ máy chủ<input name="licenseBase" type="url" placeholder="https://license.example.com" required></label>
+          <label>License key<input name="licenseKey" type="password" autocomplete="new-password"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Hộp thư IMAP</legend>
+          <label>Máy chủ IMAP<input name="imapHost" placeholder="imap.gmail.com" required></label>
+          <label>Cổng TLS<input name="imapPort" type="number" min="1" max="65535" required></label>
+          <label>Tên đăng nhập IMAP<input name="imapUser" autocomplete="username" required></label>
+          <label>Mật khẩu ứng dụng IMAP<input name="imapPassword" type="password" autocomplete="new-password"></label>
+          <label>Địa chỉ đăng ký tùy chọn<input name="address" type="email" placeholder="Mặc định dùng email đăng nhập"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Hồ sơ đăng ký</legend>
+          <label>Tên<input name="firstName" required></label>
+          <label>Họ<input name="lastName" required></label>
+          <label>Điện thoại<input name="phone" type="tel" required></label>
+          <label>Địa chỉ<input name="street" required></label>
+          <label>Thành phố<input name="city" required></label>
+          <label>Tỉnh / Bang<input name="state"></label>
+          <label>Mã bưu chính<input name="zip" required></label>
+          <label>Mã quốc gia<input name="country" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" required></label>
+        </fieldset>
+        <button type="submit" class="primary">Lưu cấu hình</button>
+      </form>
+    </section>
+    <p id="notice" role="status" hidden></p>
+  </main>
+</body>
+</html>

@@ -10,6 +10,8 @@ import crypto from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { launch, findChrome } from "./browser.js";
+import { machineId } from "./license.js";
+import { checkLicense, licenseUrl } from "./license-check.js";
 import { createMailbox, waitForMail } from "./mail.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -406,8 +408,24 @@ async function save(results, dir = ".") {
 
 export async function runRegistration(cfg, opts, log) {
   const results = [];
+  const session = new AbortController();
+  let checking = false;
+  let heartbeat;
   try {
     for (let i = 1; i <= opts.count; i++) {
+      await checkLicense(cfg.license);
+      heartbeat ??= setInterval(async () => {
+        if (checking) return;
+        checking = true;
+        try {
+          await checkLicense(cfg.license, session.signal);
+        } catch (error) {
+          if (!session.signal.aborted) log(`  Kiểm tra phiên license: ${error.message}`);
+        } finally {
+          checking = false;
+        }
+      }, 300_000).unref();
+
       log(`════ tài khoản ${i}/${opts.count} ════`);
       try {
         const result = await runOne(cfg, log, opts);
@@ -419,6 +437,8 @@ export async function runRegistration(cfg, opts, log) {
       }
     }
   } finally {
+    clearInterval(heartbeat);
+    session.abort();
     if (results.length) await save(results, opts.dir);
   }
 
@@ -427,8 +447,17 @@ export async function runRegistration(cfg, opts, log) {
 
 /* ------------------------------ self test ---------------------------- */
 
-function selftest() {
-  console.log(`Chrome       : ${findChrome()}`);
+async function selftest(opts) {
+  console.log(`Machine ID   : ${machineId()}`);
+  try {
+    console.log(`Chrome       : ${findChrome()}`);
+  } catch (error) {
+    console.log(`Chrome       : ${error.message}`);
+  }
+  const cfg = JSON.parse(await fs.readFile(opts.config, "utf8"));
+  const response = await fetch(`${licenseUrl(cfg.license)}/health`, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error(`Máy chủ license phản hồi HTTP ${response.status}.`);
+  console.log("License server : OK");
 }
 
 /* --------------------------------- CLI ------------------------------- */
@@ -455,12 +484,12 @@ async function main() {
 
   --count N     mở N lượt đăng ký liên tiếp, mỗi lượt khách tự xác minh
   --dry-run     chỉ điền form
-  --selftest    kiểm tra đường dẫn Chrome hoặc Edge`);
+  --selftest    kiểm tra Chrome và máy chủ license`);
     return;
   }
 
   if (opts.selftest) {
-    selftest();
+    await selftest(opts);
     return;
   }
 

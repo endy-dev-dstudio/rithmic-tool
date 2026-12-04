@@ -6,5 +6,16 @@
   "dependencies": {
     "imapflow": "^2.12.2",
     "puppeteer-core": "^24.40.0"
+  },
+  "main": "desktop/main.js",
+  "productName": "Rithmic Tool",
+  "scripts": {
+    "server": "node server/license-service.js",
+    "desktop": "node desktop/start.js",
+    "build:desktop": "node desktop/package.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.6.1"
   }
 }
