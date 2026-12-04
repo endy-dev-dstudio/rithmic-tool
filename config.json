@@ -16,10 +16,6 @@
     "proxy": "",
     "userDataDir": ""
   },
-  "license": {
-    "base": "",
-    "key": ""
-  },
   "mail": {
     "provider": "imap",
     "address": "",

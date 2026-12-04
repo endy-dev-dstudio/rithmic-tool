@@ -5,21 +5,20 @@
 - Đọc file này trước khi sửa code. Ghi lại quyết định anh và em đã thống nhất, rồi cập nhật nhật ký sau mỗi thay đổi với file liên quan, hành vi thay đổi và kết quả kiểm tra.
 - Giữ code dễ đọc và bám theo cách chia module hiện có. Dùng lại hàm phù hợp, đặt tên theo nhiệm vụ và giới hạn thay đổi trong phạm vi đã chốt.
 - Ghi đề xuất hoặc lỗi phát hiện được vào mục đang mở. Chỉ đưa quyết định vào mục đã chốt sau khi thống nhất với anh. Tránh lưu mật khẩu, token, license key hoặc dữ liệu tài khoản thật vào file này.
-- Giữ IMAP tự động làm luồng nhận thư xác nhận. Tool lấy cấu hình từ `config.json` và tự tìm thư trong `INBOX`.
-- Quản trị khách, key và hoạt động qua bot Telegram. Dữ liệu đăng ký và thông tin IMAP lưu trên máy khách. Yêu cầu OCR trên server được ghi riêng vì chưa triển khai.
+- Bản tiếp theo chuyển sang web. Phương án quản lý dự kiến dùng Supabase cho dữ liệu khách hàng và trạng thái hoạt động, với Telegram làm giao diện quản trị. Dữ liệu đăng ký Rithmic lưu phía khách.
+- Giữ mã đọc thư IMAP và bước xác minh trực tiếp trên trang Rithmic để tham chiếu khi thiết kế bản web. Cách tích hợp hộp thư cho bản web chưa chốt.
 
 ## Hiện trạng đã rà soát
 
-- `src/signup.js` mở form Rithmic, chờ người dùng xác minh và gửi form, đọc thư qua IMAP rồi lưu kết quả. Luồng này kiểm tra license qua `src/license-check.js` trước mỗi lượt và gửi tín hiệu mỗi 5 phút.
-- `config.json` chứa cấu hình đầu vào. `accounts.json` tích lũy kết quả và `accounts.csv` xuất kết quả vào thư mục chạy lệnh. Hai file được ghi cuối lượt chạy và có thể chứa mật khẩu dạng văn bản thường. Thư mục được bàn giao chưa có hai file này.
-- `npm run server` chạy `server/license-service.js`. Bot Telegram và API kiểm tra license dùng chung kho `license-data.json`. Kho có thể nhập dữ liệu từ `server/keys.json` và `server/bindings.json` ở lần khởi tạo.
+- `src/signup.js` là mã Node còn lại để mở form, chờ người dùng xác minh và gửi form, đọc thư qua IMAP rồi lưu kết quả cục bộ. Cấu hình nằm trong `config.json`. `accounts.json` và `accounts.csv` có thể chứa mật khẩu Rithmic dạng văn bản thường.
+- Mã desktop, hệ thống key cũ và các trình xử lý OCR cũ đã được dọn khỏi thư mục dự án. Chưa có ứng dụng web hoặc cơ sở dữ liệu Supabase của bản mới.
 - Rà soát tĩnh chưa thấy dấu hiệu mã độc rõ trong mã nguồn và phần mã ứng dụng nhúng đã kiểm tra. `rithmic-tool.exe` không có chữ ký số, mã nhúng đã được làm rối và thiếu script build để đối chiếu bản phát hành. Chưa chạy hoặc xác minh toàn bộ file thực thi.
 
 ## Phong cách code cần giữ
 
 - Mã nguồn dùng JavaScript ESM và `async/await`. Phần lớn file dùng thụt hai dấu cách, dấu nháy kép và dấu chấm phẩy. Theo định dạng của file đang sửa để diff dễ xem.
 - Đặt logic vào module đang chịu trách nhiệm. Thay đổi cách ghi kết quả thì bắt đầu ở `save()` trong `src/signup.js`. Thay đổi cách đọc email thì bắt đầu ở `src/mail.js`. Chỉ tách hàm khi có một nhiệm vụ rõ ràng hoặc có chỗ cần dùng lại.
-- `src/signup.js` và `src/captcha.js` là hai file dài nhất. Khi sửa, giữ luồng chính dễ đọc, ưu tiên thoát sớm ở nhánh lỗi và tránh tăng số tầng lồng. Giữ các export, cờ CLI và định dạng dữ liệu mà các luồng hiện tại đang dùng, trừ phần được yêu cầu đổi.
+- `src/signup.js` điều phối luồng Node hiện có. Khi sửa, giữ luồng chính dễ đọc, ưu tiên thoát sớm ở nhánh lỗi và tránh tăng số tầng lồng. Giữ các export và định dạng dữ liệu mà các luồng hiện tại đang dùng, trừ phần được yêu cầu đổi.
 - Khi sửa dữ liệu lưu trữ, kiểm tra cả file chưa tồn tại, dữ liệu từ lần chạy trước và kết quả ghi sau nhiều lượt. Khi có thể, dùng dữ liệu mẫu cục bộ để kiểm tra mà không đăng ký tài khoản thật.
 
 ## Phát hiện đang mở
@@ -39,3 +38,5 @@
 
 - Thêm API license, kho dữ liệu và bot Telegram để cấp key, xem hoạt động, gia hạn, khóa, mở khóa, đổi máy và chỉnh mặc định. Bỏ gọi OCR khỏi luồng chạy app và dùng bước xác minh trên trang Rithmic. Máy chủ mặc định chạy API license. Các script OCR cũ nằm ngoài luồng chạy mới.
 - Kiểm tra API trên loopback và bot bằng Telegram giả lập. Chưa có bot token, admin ID hay đích deploy để kiểm tra bản chạy thật.
+- Thêm app Electron với các màn hình Đăng ký, Lịch sử và Cấu hình. Tách `runRegistration()` để GUI và CLI dùng chung kiểm tra license và lưu kết quả. Đóng gói Windows x64 và Mac Intel với danh sách file client riêng. Kiểm tra giao diện Electron và IPC trên máy Mac, cùng luồng nhập cấu hình và lịch sử bằng dữ liệu giả lập. Chưa chạy trên Windows thật hoặc gửi đăng ký Rithmic thật.
+- Chốt chuyển sang web. Đưa mã desktop chưa commit và bản build ra khỏi repo vào Thùng rác để có thể khôi phục. Xóa API license cũ, bot quản trị cũ, các file key và gắn máy mẫu rỗng, cùng các module OCR không còn được dùng. Giữ IMAP và mã tham chiếu xác minh thủ công. Kiểm tra source và lệnh kiểm tra Chrome cục bộ.

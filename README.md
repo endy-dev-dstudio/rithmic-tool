@@ -1,17 +1,14 @@
-# Rithmic Trial Tool
+# Rithmic Tool
 
-Ứng dụng hỗ trợ điền form dùng thử Rithmic, chờ thư xác nhận qua IMAP và lưu kết quả trên máy khách. Khách tự hoàn thành bước xác minh và bấm đăng ký trong trình duyệt.
+Dự án đang chuyển sang web. Mã còn lại là phần mở form Rithmic, chờ người dùng trực tiếp xác minh, đọc thư xác nhận qua IMAP và lưu kết quả cục bộ.
 
-## Chạy từ mã nguồn
+Phần web và kho dữ liệu quản lý mới sẽ được triển khai riêng. Hướng đã thống nhất là dùng Supabase để quản lý khách hàng và trạng thái hoạt động. Xem [MEMORY.md](MEMORY.md) để theo dõi quyết định và nhật ký.
 
-1. Cài Node.js 22 trở lên và Chrome hoặc Edge.
-2. Chạy `npm install`.
-3. Điền địa chỉ máy chủ HTTPS và key trong `config.json` tại `license.base` và `license.key`. Có thể dùng biến môi trường `LICENSE_SERVER_URL` và `LICENSE_KEY`.
-4. Điền hồ sơ và thông tin hộp thư trong `mail.imap`. Với Gmail, dùng App Password nếu tài khoản hỗ trợ. Địa chỉ đăng ký mặc định lấy từ `mail.imap.user`. Có thể đặt `mail.address` nếu thư vẫn về cùng hộp thư.
-5. Chạy `node src/signup.js`. Khi cửa sổ Rithmic mở, hoàn thành xác minh và tự bấm đăng ký.
+## Mã còn lại
 
-`--selftest` kiểm tra Chrome và đường dẫn máy chủ. `--dry-run` chỉ điền form. `--config đường-dẫn.json` dùng cấu hình khác.
+- `src/signup.js` điều phối luồng điền form, xác nhận và lưu kết quả.
+- `src/browser.js` mở Chrome hoặc Edge.
+- `src/mail.js` đọc thư xác nhận trong hộp thư IMAP.
+- `config.json` là cấu hình đầu vào cho mã Node hiện có.
 
-Ứng dụng kiểm tra license trước mỗi lượt và cập nhật trạng thái hoạt động mỗi 5 phút khi đang chạy. Nếu server từ chối hoặc không kết nối được, app dừng trước lượt tiếp theo. Kết quả nằm trong `accounts.json` và `accounts.csv` ở thư mục chạy lệnh. Các file có thể chứa mật khẩu dạng văn bản thường.
-
-Xem [hướng dẫn server và bot Telegram](HUONG-DAN-SERVER.md). Xem [hướng dẫn cho khách Windows](HUONG-DAN.md) khi đã có bản phát hành tương ứng.
+Có thể kiểm tra mã cũ trên máy phát triển bằng `npm install` và `node src/signup.js --help`. Kết quả chạy vẫn ghi vào `accounts.json` và `accounts.csv` cục bộ.
